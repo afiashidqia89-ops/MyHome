@@ -95,17 +95,19 @@ export function WebDetailPemeriksaan() {
       return n;
     });
   };
-  const hapusTerpilih = async () => {
-    if (terpilih.size === 0) return;
+  const hapusIds = async (ids: string[]) => {
+    if (ids.length === 0) return;
     setMenghapus(true);
     let ok = 0;
     let gagal = 0;
-    for (const id of terpilih) {
+    let sebab = "";
+    for (const id of ids) {
       try {
         await api.del(`/api/inspeksi/${id}`);
         ok++;
-      } catch {
+      } catch (e) {
         gagal++;
+        sebab = (e as Error).message;
       }
     }
     setMenghapus(false);
@@ -116,8 +118,9 @@ export function WebDetailPemeriksaan() {
     qc.invalidateQueries({ queryKey: qk.aktivitas });
     qc.invalidateQueries({ queryKey: qk.master });
     if (gagal === 0) toast.success(`${ok} pemeriksaan berhasil dihapus (beserta temuan & tindak lanjutnya)`);
-    else toast.warning(`${ok} dihapus, ${gagal} gagal — coba segarkan halaman`);
+    else toast.error(`${ok} dihapus, ${gagal} GAGAL — ${sebab || "coba segarkan halaman"}`, { duration: 9000 });
   };
+  const hapusTerpilih = () => hapusIds([...terpilih]);
 
   return (
     <div className="space-y-4">
@@ -193,7 +196,7 @@ export function WebDetailPemeriksaan() {
               <tr><td colSpan={admin ? 12 : 11} className="px-3 py-8 text-center text-[12px] text-slate-400">Tidak ada pemeriksaan yang cocok dengan filter.</td></tr>
             )}
             {bagian.map((i, idx) => (
-              <BarisPemeriksaan key={i.id} insp={i} idx={idx} findings={findings} admin={admin} dipilih={terpilih.has(i.id)} onPilih={() => togglePilih(i.id)} terbuka={bukaId === i.id} onToggle={() => setBukaId(bukaId === i.id ? null : i.id)} />
+              <BarisPemeriksaan key={i.id} insp={i} idx={idx} findings={findings} admin={admin} dipilih={terpilih.has(i.id)} onPilih={() => togglePilih(i.id)} terbuka={bukaId === i.id} onToggle={() => setBukaId(bukaId === i.id ? null : i.id)} onHapus={() => hapusIds([i.id])} menghapus={menghapus} />
             ))}
           </tbody>
         </table>
@@ -204,7 +207,9 @@ export function WebDetailPemeriksaan() {
 }
 
 // ---------- Satu baris pemeriksaan + panel detail yang bisa dibuka ----------
-function BarisPemeriksaan({ insp, idx, findings, admin, dipilih, onPilih, terbuka, onToggle }: {
+function BarisPemeriksaan({ insp, idx, findings, admin, dipilih, onPilih, terbuka, onToggle, onHapus, menghapus }: {
+  onHapus: () => void;
+  menghapus: boolean;
   insp: Inspection;
   idx: number;
   findings: Finding[];
@@ -265,7 +270,7 @@ function BarisPemeriksaan({ insp, idx, findings, admin, dipilih, onPilih, terbuk
       {terbuka && (
         <tr className="border-t border-forest/20 bg-forest-soft/30">
           <td colSpan={admin ? 12 : 11} className="px-4 py-4">
-            <PanelDetail insp={insp} findings={findings} />
+            <PanelDetail insp={insp} findings={findings} admin={admin} onHapus={onHapus} menghapus={menghapus} />
           </td>
         </tr>
       )}
@@ -274,7 +279,7 @@ function BarisPemeriksaan({ insp, idx, findings, admin, dipilih, onPilih, terbuk
 }
 
 // ---------- Panel rincian: hasil item per kartu + temuan & perbaikan ----------
-function PanelDetail({ insp, findings }: { insp: Inspection; findings: Finding[] }) {
+function PanelDetail({ insp, findings, admin, onHapus, menghapus }: { insp: Inspection; findings: Finding[]; admin: boolean; onHapus: () => void; menghapus: boolean }) {
   const { master } = useStore();
   const rel = findings.filter((f) => f.inspectionId === insp.id);
   const semuaFoto = kumpulFoto(insp);
@@ -289,6 +294,27 @@ function PanelDetail({ insp, findings }: { insp: Inspection; findings: Finding[]
           <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-forest" /> {namaAfdeling(insp.afdelingId)} — {namaBarak(insp.barakId)}</span>
           <span>Auditor: <b>{master?.users.find((u) => u.id === insp.auditorId)?.nama ?? "-"}</b> • PIC: {insp.picLabel}</span>
           <span className="ml-auto font-bold text-slate-500">Sync: {insp.sync.toUpperCase()}</span>
+          {admin && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" disabled={menghapus} className="h-7 gap-1 border-red-300 px-2 text-[11px] font-bold text-red-600 hover:bg-red-600 hover:text-white">
+                  {menghapus ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />} Hapus pemeriksaan ini
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Hapus pemeriksaan {insp.kode}?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Hasil item, foto, temuan, dan tindak lanjutnya dihapus permanen. Aksi ini tidak bisa dibatalkan.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Batal</AlertDialogCancel>
+                  <AlertDialogAction onClick={onHapus} className="bg-red-600 hover:bg-red-700">Ya, hapus permanen</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
         {insp.kesimpulan ? <p className="mt-2 rounded bg-slate-50 p-2 text-[11.5px] text-slate-700"><b>Kesimpulan:</b> {insp.kesimpulan}</p> : null}
       </div>

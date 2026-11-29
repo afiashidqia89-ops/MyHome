@@ -101,17 +101,19 @@ export function WebRekap() {
       return n;
     });
   };
-  const hapusTerpilih = async () => {
-    if (terpilih.size === 0) return;
+  const hapusIds = async (ids: string[]) => {
+    if (ids.length === 0) return;
     setMenghapus(true);
     let ok = 0;
     let gagal = 0;
-    for (const id of terpilih) {
+    let sebab = "";
+    for (const id of ids) {
       try {
         await api.del(`/api/inspeksi/${id}`);
         ok++;
-      } catch {
+      } catch (e) {
         gagal++;
+        sebab = (e as Error).message;
       }
     }
     setMenghapus(false);
@@ -121,8 +123,9 @@ export function WebRekap() {
     qc.invalidateQueries({ queryKey: qk.aktivitas });
     qc.invalidateQueries({ queryKey: qk.master });
     if (gagal === 0) toast.success(`${ok} pemeriksaan berhasil dihapus (beserta temuan & tindak lanjutnya)`);
-    else toast.warning(`${ok} dihapus, ${gagal} gagal — coba segarkan halaman`);
+    else toast.error(`${ok} dihapus, ${gagal} GAGAL — ${sebab || "coba segarkan halaman"}`, { duration: 9000 });
   };
+  const hapusTerpilih = () => hapusIds([...terpilih]);
 
   return (
     <div className="space-y-4">
