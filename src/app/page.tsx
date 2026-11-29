@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useStore } from "@/lib/store";
 import { qk, useMaster, useSession } from "@/lib/queries";
-import { api, setToken } from "@/lib/api";
+import { api, clearToken, setToken } from "@/lib/api";
 import { BottomNav, layarAwal } from "@/components/mobile/frame";
 import { LoginScreen, ProfileScreen, LogoMark } from "@/components/mobile/screens-core";
 import { InspectNewScreen, InspectScreen, InspectItemScreen } from "@/components/mobile/screens-inspect";
@@ -203,7 +203,7 @@ const TURUN_SATU: Partial<Record<MobileScreen, MobileScreen>> = {
 function AppRoot() {
   const { mode, session, setSession, setMobileScreen, master } = useStore();
   const { data: sess, isLoading: sessLoading } = useSession();
-  const { data: masterData, isLoading: masterLoading } = useMaster(!!sess?.authenticated);
+  const { data: masterData, isLoading: masterLoading, refetch: ulangMaster } = useMaster(!!sess?.authenticated);
 
   // Sinkronkan hasil query ke store UI
   useEffect(() => {
@@ -224,7 +224,7 @@ function AppRoot() {
     WAKTU_AUTO_SINKRON = sekarang;
     if (!hitungAntrean()) return;
     void autoSinkron(queryClient).then((hasil) => {
-      if (hasil && hasil.kirim === 0 && hasil.catatan.length > 0) {
+      if (hasil && hasil.kirim === 0 && hasil.catatan.length > 0 && (typeof navigator === "undefined" || navigator.onLine)) {
         toast.warning(hasil.catatan[0], { duration: 8000 });
       }
       if (hasil && hasil.kirim > 0) {
@@ -328,7 +328,17 @@ function AppRoot() {
     return (
       <div className="flex h-[100dvh] flex-col bg-slate-100">
         {!authenticated ? <LoginScreen /> : !siap ? (
-          <div className="flex flex-1 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-forest" /></div>
+          masterLoading ? (
+            <div className="flex flex-1 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-forest" /></div>
+          ) : (
+            // Tidak ada data master (server tak terjangkau & belum pernah diunduh) — jangan memutar spinner selamanya
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+              <p className="text-[15px] font-bold text-slate-700">Data master belum tersedia</p>
+              <p className="text-[13px] leading-relaxed text-slate-500">Hubungkan HP ke internet sekali untuk mengunduh data master (atau di layar login: ikon gerigi → Unduh Master). Setelah itu aplikasi bisa dipakai tanpa internet.</p>
+              <Button onClick={() => void ulangMaster()} className="h-10 bg-forest px-5 text-[13px] font-bold hover:bg-forest-deep">Coba lagi</Button>
+              <Button variant="outline" onClick={async () => { try { await api.post("/api/auth/logout"); } catch { /* abaikan */ } clearToken(); window.location.reload(); }} className="h-10 px-5 text-[13px]">Keluar</Button>
+            </div>
+          )
         ) : (
           <MobileApp />
         )}
