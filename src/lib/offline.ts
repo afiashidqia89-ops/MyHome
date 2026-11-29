@@ -71,6 +71,19 @@ export function tambahAntrean(op: Omit<OpAntrean, "id" | "dibuat">): boolean {
   return false;
 }
 
+/** Hapus pemeriksaan yang MASIH di antrean perangkat (belum sampai server) — tanpa menghubungi server. */
+export function batalkanAntreanInspeksi(id: string): boolean {
+  const list = bacaAntrean();
+  const sisa = list.filter(
+    (op) => !(op.metode === "POST" && /^\/api\/inspeksi\/?$/.test(op.path) && (op.body as { id?: string } | undefined)?.id === id),
+  );
+  if (sisa.length === list.length) return false;
+  simpanAntrean(sisa);
+  const snap = bacaSnapshot<{ inspeksi: { id: string }[] }>("inspeksi");
+  if (snap?.inspeksi) simpanSnapshot("inspeksi", { ...snap, inspeksi: snap.inspeksi.filter((i) => i.id !== id) });
+  return true;
+}
+
 export function hitungAntrean(): number {
   return bacaAntrean().length;
 }

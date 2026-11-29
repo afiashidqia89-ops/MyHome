@@ -11,6 +11,7 @@
 // ============================================================
 
 import {
+  batalkanAntreanInspeksi,
   bisaAntre,
   buatKodeTransaksi,
   idBaru,
@@ -125,6 +126,11 @@ function simpanSnapshotHelper<T>(nama: Parameters<typeof simpanSnapshot>[0]): T 
 }
 
 async function request<T>(metode: string, path: string, body?: unknown, init?: RequestInit, batasMs?: number): Promise<T> {
+  // Hapus pemeriksaan yang masih mengantre di perangkat (belum ada di server): cukup batalkan antrean lokal
+  if (metode === "DELETE") {
+    const m = path.match(/^\/api\/inspeksi\/([^/]+)$/);
+    if (m && batalkanAntreanInspeksi(decodeURIComponent(m[1]))) return { ok: true, dibatalkanLokal: true } as T;
+  }
   if (!serverTerpasang()) throw new ApiError(0, EROR_SERVER_BELUM_DIATUR);
 
   // ---- OFFLINE-FIRST: SIMPAN PEMERIKSAAN SELALU LOKAL DULU ----
@@ -168,7 +174,8 @@ async function request<T>(metode: string, path: string, body?: unknown, init?: R
   } catch {
     clearTimeout(timer);
     // ---- JARINGAN GAGAL ----
-    if (metode !== "GET" && bisaAntre(metode, path)) {
+    // DELETE sengaja TIDAK diantre: dulu gagal-jaringan dibalas "berhasil" padahal data masih ada di server.
+    if (metode !== "GET" && metode !== "DELETE" && bisaAntre(metode, path)) {
       const badan = metode === "POST" && /\/api\/inspeksi/.test(path)
         ? { ...(body as Record<string, unknown>), id: idBaru(), kode: buatKodeTransaksi() } // ID + kode transaksi dari perangkat (idempotent)
         : body;
