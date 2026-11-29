@@ -22,6 +22,7 @@ import { api } from "@/lib/api";
 import { FilterWilayah, FilterTanggal, NavigasiHalaman, lolosFilterTanggal, potongHalaman } from "@/components/web/filter-bar";
 import type { FilterWilayahValue, FilterTanggalValue } from "@/components/web/filter-bar";
 import type { Finding, Foto, Inspection } from "@/lib/types";
+import { GaleriPemeriksaan, LightboxFoto, MiniFoto, kumpulFoto } from "@/components/web/foto-galeri";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -276,6 +277,8 @@ function BarisPemeriksaan({ insp, idx, findings, admin, dipilih, onPilih, terbuk
 function PanelDetail({ insp, findings }: { insp: Inspection; findings: Finding[] }) {
   const { master } = useStore();
   const rel = findings.filter((f) => f.inspectionId === insp.id);
+  const semuaFoto = kumpulFoto(insp);
+  const [fotoBuka, setFotoBuka] = useState<number | null>(null);
 
   return (
     <div className="space-y-4">
@@ -289,6 +292,9 @@ function PanelDetail({ insp, findings }: { insp: Inspection; findings: Finding[]
         </div>
         {insp.kesimpulan ? <p className="mt-2 rounded bg-slate-50 p-2 text-[11.5px] text-slate-700"><b>Kesimpulan:</b> {insp.kesimpulan}</p> : null}
       </div>
+
+      {/* Foto setiap item yang diambil saat pemeriksaan */}
+      <GaleriPemeriksaan insp={insp} />
 
       <div className="grid gap-4 xl:grid-cols-2">
         {/* Hasil item per kartu */}
@@ -320,9 +326,17 @@ function PanelDetail({ insp, findings }: { insp: Inspection; findings: Finding[]
                           <div className="min-w-0 flex-1">
                             <p className="text-[11.5px] leading-snug text-slate-700">{c.label}</p>
                             {r?.catatan ? <p className="text-[10.5px] italic text-slate-500">Catatan: {r.catatan}</p> : null}
+                            {r && r.fotos.length > 0 && (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {r.fotos.filter((f) => f.dataUrl).map((f) => {
+                                  const idx = semuaFoto.findIndex((x) => x.id === f.id);
+                                  return idx >= 0 ? <MiniFoto key={f.id} foto={semuaFoto[idx]} onBuka={() => setFotoBuka(idx)} className="h-12 w-16" /> : null;
+                                })}
+                              </div>
+                            )}
                           </div>
                           {r && r.fotos.length > 0 ? (
-                            <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-slate-500"><Camera className="h-3 w-3" /> {r.fotos.length}</span>
+                            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-slate-500"><Camera className="h-3 w-3" /> {r.fotos.length}</span>
                           ) : null}
                           <ChipStatus s={r?.status ?? "-"} className="shrink-0" />
                         </div>
@@ -380,6 +394,7 @@ function PanelDetail({ insp, findings }: { insp: Inspection; findings: Finding[]
           )}
         </div>
       </div>
+      {fotoBuka !== null && <LightboxFoto daftar={semuaFoto} index={fotoBuka} onGanti={setFotoBuka} onTutup={() => setFotoBuka(null)} />}
     </div>
   );
 }

@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import { CheckCircle2, FileSpreadsheet, Loader2, Target, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { TombolFotoRekap } from "@/components/web/foto-galeri";
 
 const PER_HALAMAN = 10;
 
@@ -180,7 +181,7 @@ export function WebRekap() {
 
       {/* Papan Kamishibai */}
       <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-        <table className="w-full min-w-[1080px] border-collapse text-[12px]">
+        <table className="w-full min-w-[1150px] border-collapse text-[12px]">
           <thead>
             <tr className="bg-forest text-white">
               {admin && (
@@ -199,6 +200,7 @@ export function WebRekap() {
               <th className="px-2 py-2.5 text-center font-bold">H</th>
               <th className="px-2 py-2.5 text-center font-bold">M</th>
               <th className="px-2 py-2.5 text-center font-bold">% Kelayakan</th>
+              <th className="px-2 py-2.5 text-center font-bold">Foto</th>
               <th className="px-2 py-2.5 text-center font-bold">Sync</th>
             </tr>
           </thead>
@@ -241,6 +243,12 @@ export function WebRekap() {
                     <span className={cn("rounded px-1.5 py-0.5 text-[11px] font-bold", r.pct === 100 ? "bg-green-100 text-green-800" : r.pct >= 75 ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-700")}>{r.pct}%</span>
                   )}
                 </td>
+                <td className="px-2 py-2 text-center">
+                  {(() => {
+                    const insp = inspections.find((i) => i.id === r.id);
+                    return insp ? <TombolFotoRekap insp={insp} /> : <span className="text-slate-300">-</span>;
+                  })()}
+                </td>
                 <td className="px-2 py-2 text-center text-[10px] font-bold text-slate-500">{inspections.find((i) => i.id === r.id)?.sync.toUpperCase()}</td>
               </tr>
             ))}
@@ -258,6 +266,7 @@ export function WebRekap() {
               <td className="px-2 py-2.5 text-center">{pemenuhan.totalH}</td>
               <td className="px-2 py-2.5 text-center">{pemenuhan.totalM}</td>
               <td className="px-2 py-2.5 text-center">{pemenuhan.pct}%</td>
+              <td className="px-2 py-2.5" />
               <td className="px-2 py-2.5" />
             </tr>
           </tbody>

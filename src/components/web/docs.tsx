@@ -118,7 +118,7 @@ export function WebDocs() {
             <h3 className="text-[14px] font-bold text-slate-800">Model Sinkronisasi Offline (APK)</h3>
             <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[11.5px] leading-relaxed text-slate-600">
               <li><b>Web (sekarang):</b> setiap aksi POST langsung ke server — satu sumber kebenaran, transaksi atomik.</li>
-              <li><b>APK:</b> transaksi masuk antrian lokal (SQLite/IndexedDB) status <i>draft → queued</i>; service worker mengirim saat online; server menjawab <i>synced</i> + kode resmi (PRM-W#-##, TND-###).</li>
+              <li><b>APK:</b> transaksi masuk antrian lokal (SQLite/IndexedDB) status <i>draft → queued</i>; service worker mengirim saat online; server menjawab <i>synced</i> + kode transaksi (PRM-YYYYMMDD-XXXXX, TND-###).</li>
               <li><b>Master data</b> di-cache per perangkat; refresh manual dari menu Data; hanya admin yang mengubahnya.</li>
               <li><b>Pra-login (gear kanan-atas layar login):</b> Set IP server kustom (uji koneksi langsung), Unduh Data Master publik ke cache offline, dan Periksa Update aplikasi via /api/app-version.</li>
               <li><b>Foto:</b> JPEG q0.72 + watermark GPS/waktu (Canvas), disimpan kolom dataUrl; produksi besar dapat dipindah ke Vercel Blob tanpa mengubah UI.</li>
