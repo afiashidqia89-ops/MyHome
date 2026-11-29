@@ -2,10 +2,23 @@ import { db } from "@/lib/db";
 import { badRequest, forbidden, getSessionUser, unauthorized } from "@/lib/auth";
 import { muatScope } from "@/lib/scope";
 import type { Prisma } from "@prisma/client";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
 export const runtime = "nodejs";
 export const maxDuration = 60; // simpan 27 item + foto butuh lebih dari batas bawaan
+
+// KODE TRANSAKSI: PRM-<tanggal YYYYMMDD WIB>-<5 karakter acak> — mis. PRM-20261128-7K3QX.
+// Memuat tanggal + kode unik sehingga dua perangkat yang menyimpan di hari/minggu yang
+// sama tidak pernah memakai kode yang sama (dulu urut PRM-W#-## → bisa bentrok).
+const POLA_KODE = /^PRM-\d{8}-[A-Z0-9]{5}$/;
+const ABJAD_KODE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // tanpa 0/O/1/I agar mudah dibaca
+function buatKodeTransaksi(waktu: Date) {
+  const wib = new Date(waktu.getTime() + 7 * 3_600_000);
+  const tgl = wib.toISOString().slice(0, 10).replace(/-/g, "");
+  let acak = "";
+  for (const b of randomBytes(5)) acak += ABJAD_KODE[b % ABJAD_KODE.length];
+  return `PRM-${tgl}-${acak}`;
+}
 
 const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
@@ -76,6 +89,7 @@ export async function POST(req: Request) {
     barakId?: string;
     picLabel?: string;
     kesimpulan?: string;
+    kode?: string; // kode transaksi buatan perangkat (offline) — dipakai bila formatnya sah & belum terpakai
     lat?: number;
     lng?: number;
     results?: { itemId: string; status: "H" | "M" | null; catatan?: string; fotos?: { dataUrl: string; lat: number; lng: number; label: string }[] }[];
@@ -115,14 +129,11 @@ export async function POST(req: Request) {
   const periode = `${BULAN[now.getMonth()]} ${now.getFullYear()}`;
   const minggu = Math.ceil(now.getDate() / 7);
 
-  // Nomor urut pemeriksaan minggu ini (dipakai untuk kode PRM-W#-##).
-  // Dicari sampai ketemu kode yang BELUM dipakai — dulu cukup count()+1 sehingga
-  // bentrok kode (unique) membuat simpan/sinkron gagal 500 terus-menerus.
-  let seq = (await db.inspeksi.count({ where: { periode, minggu } })) + 1;
-  let kode = `PRM-W${minggu}-${String(seq).padStart(2, "0")}`;
-  for (let i = 0; i < 200 && (await db.inspeksi.findUnique({ where: { kode } })); i++) {
-    seq++;
-    kode = `PRM-W${minggu}-${String(seq).padStart(2, "0")}`;
+  // Kode transaksi: pakai kode dari perangkat (agar sama dengan yang tampil di HP) bila sah;
+  // bila bentrok / tidak sah buat baru sampai unik.
+  let kode = body.kode && POLA_KODE.test(body.kode) ? body.kode : buatKodeTransaksi(now);
+  for (let i = 0; i < 50 && (await db.inspeksi.findUnique({ where: { kode } })); i++) {
+    kode = buatKodeTransaksi(now);
   }
 
   const temuanList = Array.isArray(body.temuan) ? body.temuan : [];
