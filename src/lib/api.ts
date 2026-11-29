@@ -12,6 +12,7 @@
 
 import {
   bisaAntre,
+  buatKodeTransaksi,
   idBaru,
   tambahAntrean,
   simpanSnapshot,
@@ -91,12 +92,12 @@ function balasanOffline<T>(metode: string, path: string, body?: unknown): T {
       results?: { status?: string }[];
       temuan?: unknown[];
     };
-    const kode = `OFFLINE-${new Date().toISOString().slice(2, 10).replace(/-/g, "")}-${idBaru().slice(0, 4).toUpperCase()}`;
+    const kode = (b as { kode?: string }).kode ?? buatKodeTransaksi();
     const hasil = {
       offline: true,
       temuanDibuat: Array.isArray(b.temuan) ? b.temuan.length : 0,
       inspeksi: {
-        id: idBaru(),
+        id: (b as { id?: string }).id ?? idBaru(),
         kode,
         tanggal: new Date().toISOString().slice(0, 10),
         sync: "queued" as const,
@@ -123,7 +124,7 @@ function simpanSnapshotHelper<T>(nama: Parameters<typeof simpanSnapshot>[0]): T 
   }
 }
 
-async function request<T>(metode: string, path: string, body?: unknown, init?: RequestInit): Promise<T> {
+async function request<T>(metode: string, path: string, body?: unknown, init?: RequestInit, batasMs?: number): Promise<T> {
   if (!serverTerpasang()) throw new ApiError(0, EROR_SERVER_BELUM_DIATUR);
 
   // ---- OFFLINE-FIRST: SIMPAN PEMERIKSAAN SELALU LOKAL DULU ----
@@ -134,19 +135,24 @@ async function request<T>(metode: string, path: string, body?: unknown, init?: R
   // instan walau sinyal lemah. Endpoint aman-antre lain (hapus inspeksi,
   // tindak lanjut, verifikasi) saat OFFLINE tetap lewat jalur di bawah.
   if (metode === "POST" && bisaAntre(metode, path)) {
-    const badan = { ...(body as Record<string, unknown>), id: idBaru() }; // ID client → kirim ulang aman (idempotent)
+    const badan = { ...(body as Record<string, unknown>), id: idBaru(), kode: buatKodeTransaksi() }; // ID + kode transaksi dari perangkat → kirim ulang aman (idempotent)
     if (!tambahAntrean({ metode: "POST", path, body: badan, label: labelOp(metode, path, badan) })) {
       throw new ApiError(0, "Penyimpanan perangkat penuh — data BELUM tersimpan. Sinkronkan data yang menunggu (menu Data) atau hapus foto lama, lalu simpan ulang.");
     }
     return balasanOffline<T>(metode, path, badan);
   }
 
-  const batasWaktu = metode === "GET" ? 15_000 : 60_000; // POST foto besar butuh waktu
+  // Batas waktu bisa diperpendek pemanggil (mis. login & data awal): server yang tidak
+  // menjawab tidak boleh membuat aplikasi menunggu lama — pemanggil punya cadangan lokal.
+  const batasWaktu = batasMs ?? (metode === "GET" ? 15_000 : 60_000); // POST foto besar butuh waktu
   const kontrol = new AbortController();
   const timer = setTimeout(() => kontrol.abort(), batasWaktu);
 
   let res: Response;
   try {
+    // Perangkat jelas-jelas offline (mode pesawat / tanpa jaringan) → langsung ke jalur offline,
+    // tidak menunggu batas waktu.
+    if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("offline");
     res = await fetch(urlApi(path), {
       ...init,
       method: metode,
@@ -164,7 +170,7 @@ async function request<T>(metode: string, path: string, body?: unknown, init?: R
     // ---- JARINGAN GAGAL ----
     if (metode !== "GET" && bisaAntre(metode, path)) {
       const badan = metode === "POST" && /\/api\/inspeksi/.test(path)
-        ? { ...(body as Record<string, unknown>), id: idBaru() } // ID client → kirim ulang aman (idempotent)
+        ? { ...(body as Record<string, unknown>), id: idBaru(), kode: buatKodeTransaksi() } // ID + kode transaksi dari perangkat (idempotent)
         : body;
       if (!tambahAntrean({ metode: metode as "POST" | "PATCH" | "DELETE", path, body: badan, label: labelOp(metode, path, body) })) {
         throw new ApiError(0, "Penyimpanan perangkat penuh — perubahan BELUM tersimpan. Sinkronkan dulu lalu ulangi.");
@@ -175,12 +181,18 @@ async function request<T>(metode: string, path: string, body?: unknown, init?: R
     throw new ApiError(0, EROR_JARINGAN);
   }
   clearTimeout(timer);
+  // Sesi "offline" (login tanpa internet) tidak punya token server: 401 BUKAN berarti sesi habis,
+  // melainkan data server belum bisa dipakai → perlakukan seperti offline agar cache perangkat dipakai
+  // dan aplikasi tetap terbuka. (Login sungguhan dikecualikan.)
+  if (res.status === 401 && getToken() === "offline" && !path.startsWith("/api/auth/login")) {
+    throw new ApiError(0, "Mode offline — login online untuk mengirim data ke server.");
+  }
   return proses<T>(res);
 }
 
 export const api = {
-  get: <T>(path: string) => request<T>("GET", path),
-  post: <T>(path: string, payload?: unknown) => request<T>("POST", path, payload),
+  get: <T>(path: string, batasMs?: number) => request<T>("GET", path, undefined, undefined, batasMs),
+  post: <T>(path: string, payload?: unknown, batasMs?: number) => request<T>("POST", path, payload, undefined, batasMs),
   patch: <T>(path: string, payload?: unknown) => request<T>("PATCH", path, payload),
   del: <T>(path: string) => request<T>("DELETE", path),
   /** POST multipart/form-data (unggah file) — hanya saat online. */

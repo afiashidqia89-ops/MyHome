@@ -81,6 +81,26 @@ export function labelAntrean(): string {
   return `${n} data menunggu dikirim saat online`;
 }
 
+/**
+ * KODE TRANSAKSI pemeriksaan: PRM-<tanggal YYYYMMDD>-<5 karakter acak>, mis. PRM-20261128-7K3QX.
+ * Dibuat di perangkat saat simpan (juga saat offline) dan dibawa ke server, sehingga kode
+ * di HP, web, dan ekspor sama — tidak ada data yang tertimpa walau banyak HP menyimpan bersamaan.
+ */
+export function buatKodeTransaksi(waktu = new Date()): string {
+  const dua = (n: number) => String(n).padStart(2, "0");
+  const tgl = `${waktu.getFullYear()}${dua(waktu.getMonth() + 1)}${dua(waktu.getDate())}`;
+  const abjad = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const buf = new Uint8Array(5);
+  try {
+    crypto.getRandomValues(buf);
+  } catch {
+    for (let i = 0; i < buf.length; i++) buf[i] = Math.floor(Math.random() * 256);
+  }
+  let acak = "";
+  buf.forEach((b) => { acak += abjad[b % abjad.length]; });
+  return `PRM-${tgl}-${acak}`;
+}
+
 /** ID unik perangkat (UUID v4) — dipakai ID pemeriksaan buatan offline. */
 export function idBaru(): string {
   try {
@@ -181,16 +201,141 @@ export function hapusAkun() {
   }
 }
 
-/** Cocokkan username+sandi terhadap akun cache perangkat. Return user atau null. */
+// ---------------- AKUN SEMUA PENGGUNA (login offline antar-user) ----------------
+// Diunduh bersama Data Master. Berisi hash bcrypt per akun — sandi asli tidak pernah disimpan.
+
+const KEY_AKUN_SEMUA = "rl_akun_semua";
+const KEY_AKUN_SEMUA_WAKTU = "rl_akun_semua_waktu";
+const KEY_KODE_PERANGKAT = "rl_kode_perangkat";
+
+export interface AkunOfflineItem {
+  username: string;
+  nama: string;
+  hash: string;
+  user: import("./types").SessionUser;
+}
+
+export function bacaAkunSemua(): AkunOfflineItem[] {
+  try {
+    const raw = window.localStorage.getItem(KEY_AKUN_SEMUA);
+    const arr = raw ? (JSON.parse(raw) as AkunOfflineItem[]) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+export function jumlahAkunOffline(): number {
+  return bacaAkunSemua().length;
+}
+
+export function hapusAkunSemua() {
+  try {
+    window.localStorage.removeItem(KEY_AKUN_SEMUA);
+    window.localStorage.removeItem(KEY_AKUN_SEMUA_WAKTU);
+  } catch {
+    /* abaikan */
+  }
+}
+
+export function bacaKodePerangkat(): string {
+  try {
+    return window.localStorage.getItem(KEY_KODE_PERANGKAT) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function simpanKodePerangkat(kode: string) {
+  try {
+    if (kode.trim()) window.localStorage.setItem(KEY_KODE_PERANGKAT, kode.trim());
+    else window.localStorage.removeItem(KEY_KODE_PERANGKAT);
+  } catch {
+    /* abaikan */
+  }
+}
+
+/** Unduh daftar akun untuk login offline. Return jumlah akun; lempar Error berisi sebab bila gagal. */
+export async function unduhAkunOffline(): Promise<number> {
+  const kode = bacaKodePerangkat();
+  let res: Response;
+  try {
+    res = await fetch(apiUrl("/api/public/akun-offline"), {
+      cache: "no-store",
+      headers: kode ? { "x-kode-perangkat": kode } : {},
+    });
+  } catch {
+    throw new Error("server tidak terjangkau");
+  }
+  const body = (await res.json().catch(() => ({}))) as { akun?: AkunOfflineItem[]; error?: string };
+  if (!res.ok) throw new Error(body.error ?? `gagal (${res.status})`);
+  const akun = Array.isArray(body.akun) ? body.akun : [];
+  try {
+    window.localStorage.setItem(KEY_AKUN_SEMUA, JSON.stringify(akun));
+    window.localStorage.setItem(KEY_AKUN_SEMUA_WAKTU, String(Date.now()));
+  } catch {
+    throw new Error("penyimpanan perangkat penuh");
+  }
+  return akun.length;
+}
+
+/** Segarkan akun offline diam-diam (sandi/user baru) — maksimal sekali per 6 jam kecuali dipaksa. */
+export async function segarkanAkunOfflineDiam(paksa = false): Promise<void> {
+  try {
+    const terakhir = Number(window.localStorage.getItem(KEY_AKUN_SEMUA_WAKTU) ?? 0);
+    if (!paksa && Date.now() - terakhir < 6 * 3_600_000) return;
+    await unduhAkunOffline();
+  } catch {
+    /* senyap — daftar lama tetap dipakai */
+  }
+}
+
+function cocokkanAkun(daftar: AkunOfflineItem[], masukan: string): AkunOfflineItem | null {
+  // Urutan sama dengan server (api/auth/login): username persis → bentuk baku → nama lengkap (hanya bila unik)
+  const persis = daftar.find((a) => a.username.toLowerCase() === masukan);
+  if (persis) return persis;
+  const baku = masukan.replace(/[^a-z0-9]+/g, "").slice(0, 20);
+  if (baku) {
+    const b = daftar.find((a) => a.username.toLowerCase() === baku);
+    if (b) return b;
+  }
+  const rapi = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();
+  const cocok = daftar.filter((a) => rapi(a.nama) === rapi(masukan));
+  return cocok.length === 1 ? cocok[0] : null;
+}
+
+async function bcryptCocok(sandi: string, hash: string): Promise<boolean> {
+  try {
+    const mod = await import("bcryptjs");
+    const bc = (mod as { default?: typeof mod }).default ?? mod;
+    if (await bc.compare(sandi, hash)) return true;
+    // keyboard ponsel sering menambah spasi di akhir kata
+    return sandi !== sandi.trim() ? await bc.compare(sandi.trim(), hash) : false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Cocokkan username+sandi untuk login OFFLINE. Urutan:
+ *  1. daftar SEMUA akun yang diunduh bersama Data Master (siapa pun bisa login);
+ *  2. akun terakhir yang pernah login online di HP ini (cadangan HP lama).
+ * Return user atau null.
+ */
 export async function verifikasiAkunOffline(username: string, password: string): Promise<import("./types").SessionUser | null> {
+  const masukan = username.trim().toLowerCase();
+  if (!masukan || !password) return null;
+
+  const akun = cocokkanAkun(bacaAkunSemua(), masukan);
+  if (akun && (await bcryptCocok(password, akun.hash))) return akun.user;
+
   try {
     const raw = window.localStorage.getItem(KEY_AKUN);
     if (!raw) return null;
-    const akun = JSON.parse(raw) as AkunCache;
-    if (akun.username !== username.trim().toLowerCase()) return null;
+    const cache = JSON.parse(raw) as AkunCache;
+    if (cache.username !== masukan) return null;
     const hash = await sha256Hex(password);
-    if (hash !== akun.hashPw) return null;
-    return akun.user;
+    return hash === cache.hashPw ? cache.user : null;
   } catch {
     return null;
   }
@@ -333,7 +478,7 @@ async function kirimOp(op: OpAntrean, token: string, catatan: string[]): Promise
 export async function sinkronAntrean(): Promise<HasilSinkron> {
   const hasil: HasilSinkron = { waktu: new Date().toISOString(), kirim: 0, gagal: 0, sisa: 0, catatan: [] };
   const token = getToken();
-  if (!token) {
+  if (!token || token === "offline") {
     hasil.catatan.push("Belum login online — login ulang saat ada sinyal agar data antrean bisa dikirim.");
     hasil.sisa = hitungAntrean();
     catatSinkron(hasil);

@@ -1,7 +1,7 @@
 "use client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./api";
-import { bacaAntrean, bacaSnapshot, hapusSnapshot, sesiFallback, simpanSnapshot } from "./offline";
+import { bacaAntrean, bacaSnapshot, hapusSnapshot, segarkanAkunOfflineDiam, sesiFallback, simpanSnapshot } from "./offline";
 import { bacaMasterCache, cacheKeMasterData, simpanMasterCache } from "./master-cache";
 import { useStore } from "./store";
 import type { AksiLog, Finding, Inspection, MasterData, SessionUser } from "./types";
@@ -16,9 +16,10 @@ export const qk = {
   health: ["health"] as const,
 };
 
-/** Apakah error berasal dari jaringan (offline), bukan HTTP server? */
-function offlineErr(e: unknown): boolean {
-  return e instanceof ApiError ? e.status === 0 : (e as { status?: number }).status === 0;
+/** Boleh pakai data cadangan perangkat? Jaringan putus / server mati (5xx) — bukan penolakan 4xx. */
+function bisaCadangan(e: unknown): boolean {
+  const st = (e as { status?: number }).status ?? 0;
+  return st === 0 || st >= 500;
 }
 
 export function useSession() {
@@ -26,7 +27,7 @@ export function useSession() {
     queryKey: qk.session,
     queryFn: async () => {
       try {
-        const data = await api.get<{ authenticated: true; user: SessionUser }>("/api/auth/me");
+        const data = await api.get<{ authenticated: true; user: SessionUser }>("/api/auth/me", 6000);
         simpanSnapshot("session", data);
         return data;
       } catch (e) {
@@ -50,22 +51,24 @@ export function useMaster(enabled = true) {
     queryKey: qk.master,
     queryFn: async () => {
       try {
-        const data = await api.get<MasterData>("/api/master-data");
+        const data = await api.get<MasterData>("/api/master-data", 8000);
         try {
           simpanMasterCache(data); // segarkan cache offline perangkat (best-effort)
           simpanSnapshot("master", data); // snapshot versi penuh (termasuk users)
         } catch {
           /* kuota penuh — cache lama tetap dipakai */
         }
+        void segarkanAkunOfflineDiam(); // perbarui akun login-offline (sandi/user baru), maks 1x per 6 jam
         return data;
       } catch (e) {
-        // Kegagalan jaringan (bukan error HTTP terautentikasi) → pakai snapshot/cache perangkat
-        if (offlineErr(e)) {
+        // Jaringan putus / server tidak menjawab / server error → pakai snapshot atau cache master perangkat,
+        // sehingga aplikasi tetap terbuka & bisa dipakai tanpa internet.
+        if (bisaCadangan(e)) {
           const snap = bacaSnapshot<MasterData>("master");
           if (snap?.estates) return snap;
+          const cache = bacaMasterCache();
+          if (cache) return cacheKeMasterData(cache);
         }
-        const cache = bacaMasterCache();
-        if (cache && offlineErr(e)) return cacheKeMasterData(cache);
         throw e;
       }
     },
@@ -86,7 +89,7 @@ function inspeksiDariAntrean(): Inspection[] {
     .filter((o) => o.metode === "POST" && /^\/api\/inspeksi\/?$/.test(o.path))
     .map((o) => {
       const b = (o.body ?? {}) as {
-        id?: string; barakId?: string; picLabel?: string;
+        id?: string; kode?: string; barakId?: string; picLabel?: string;
         results?: Inspection["results"];
       };
       const { master, session } = useStore.getState();
@@ -94,7 +97,7 @@ function inspeksiDariAntrean(): Inspection[] {
       const waktu = new Date(o.dibuat);
       return {
         id: b.id ?? o.id,
-        kode: `OFFLINE-${o.id.slice(0, 6).toUpperCase()}`,
+        kode: b.kode ?? `OFFLINE-${o.id.slice(0, 6).toUpperCase()}`,
         tanggal: waktu.toISOString().slice(0, 10),
         minggu: Math.ceil(waktu.getDate() / 7),
         periode: `${BULAN[waktu.getMonth()]} ${waktu.getFullYear()}`,
@@ -120,13 +123,13 @@ export function useInspeksi(enabled = true) {
     queryKey: qk.inspeksi,
     queryFn: async () => {
       try {
-        const data = await api.get<{ inspeksi: Inspection[] }>("/api/inspeksi");
+        const data = await api.get<{ inspeksi: Inspection[] }>("/api/inspeksi", bacaSnapshot("inspeksi") ? 12_000 : 20_000);
         const gabung = { inspeksi: gabungAntrean(data.inspeksi) };
         simpanSnapshot("inspeksi", gabung);
         return gabung;
       } catch (e) {
         const snap = bacaSnapshot<{ inspeksi: Inspection[] }>("inspeksi");
-        if (offlineErr(e) && snap) return { inspeksi: gabungAntrean(snap.inspeksi) };
+        if (bisaCadangan(e) && snap) return { inspeksi: gabungAntrean(snap.inspeksi) };
         throw e;
       }
     },
@@ -140,12 +143,12 @@ export function useTemuan(enabled = true) {
     queryKey: qk.temuan,
     queryFn: async () => {
       try {
-        const data = await api.get<{ temuan: Finding[] }>("/api/temuan");
+        const data = await api.get<{ temuan: Finding[] }>("/api/temuan", bacaSnapshot("temuan") ? 12_000 : 20_000);
         simpanSnapshot("temuan", data);
         return data;
       } catch (e) {
         const snap = bacaSnapshot<{ temuan: Finding[] }>("temuan");
-        if (offlineErr(e) && snap) return snap;
+        if (bisaCadangan(e) && snap) return snap;
         throw e;
       }
     },
@@ -171,7 +174,7 @@ export function useUsers(enabled = true) {
         return data;
       } catch (e) {
         const snap = bacaSnapshot<{ users: (import("./types").AppUser & { kebunNama: string | null; afdelingNama: string | null; bindings: string[]; bindingIds: { estateId: string | null; kebunId: string | null; afdelingId: string | null; barakId: string | null }[] })[] }>("users");
-        if (offlineErr(e) && snap) return snap;
+        if (bisaCadangan(e) && snap) return snap;
         throw e;
       }
     },
@@ -190,7 +193,7 @@ export function useAktivitas(enabled = true) {
         return data;
       } catch (e) {
         const snap = bacaSnapshot<{ aktivitas: AksiLog[] }>("aktivitas");
-        if (offlineErr(e) && snap) return snap;
+        if (bisaCadangan(e) && snap) return snap;
         throw e;
       }
     },
