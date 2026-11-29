@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
-import { api, apiUrl, clearToken, getServerUrl, normalisasiServerUrl, setServerUrl, setToken, unduhExport } from "@/lib/api";
+import { api, apiUrl, clearToken, getServerUrl, getToken, normalisasiServerUrl, setServerUrl, setToken, unduhExport } from "@/lib/api";
 import { bacaMasterCache, hapusMasterCache, simpanMasterCache } from "@/lib/master-cache";
 import type { MasterCache } from "@/lib/master-cache";
-import { autoSinkron, bacaSinkronTerakhir, hitungAntrean, simpanAkun, sinkronAntrean, verifikasiAkunOffline } from "@/lib/offline";
+import { autoSinkron, bacaKodePerangkat, bacaSinkronTerakhir, bacaSnapshot, hapusAkunSemua, hitungAntrean, jumlahAkunOffline, segarkanAkunOfflineDiam, simpanAkun, simpanKodePerangkat, simpanSnapshot, sinkronAntrean, unduhAkunOffline, verifikasiAkunOffline } from "@/lib/offline";
 import type { HasilSinkron } from "@/lib/offline";
 import { VERSI_APLIKASI, bandingkanVersi } from "@/lib/version";
 import { cn } from "@/lib/utils";
@@ -53,9 +53,11 @@ export function LoginScreen() {
       const res = await api.post<{ user: SessionUser; token: string }>(
         "/api/auth/login",
         { username: nama, password: sandiEfektif },
+        8000, // server tak menjawab >8 dtk → langsung coba login offline (tidak menunggu 60 dtk)
       );
       setToken(res.token); // sesi Bearer — tetap hidup di iframe preview & WebView Capacitor
       void simpanAkun(res.user, sandiEfektif); // cache utk login OFFLINE berikutnya
+      void segarkanAkunOfflineDiam(); // daftar semua akun utk login offline user lain (maks 1x/6 jam)
       qc.setQueryData(qk.session, { authenticated: true as const, user: res.user });
       qc.invalidateQueries({ queryKey: qk.master });
       setMobileScreen(layarAwal(res.user.role)); // langsung ke layar kerja utama sesuai peran
@@ -74,16 +76,28 @@ export function LoginScreen() {
     } catch (e) {
       const status = (e as { status?: number }).status ?? 0;
       if (status === 0) {
-        // Server tak terjangkau → login OFFLINE dari akun cache perangkat
+        // Server tak terjangkau → login OFFLINE. SIAPA PUN yang akunnya ikut terunduh bersama
+        // Data Master bisa masuk; syaratnya HP sudah mengunduh Data Master.
+        const adaMaster = !!(bacaMasterCache() || bacaSnapshot("master"));
+        if (!adaMaster) {
+          toast.error("Data master belum diunduh di HP ini. Saat online: ikon gerigi (kanan atas) → Unduh Master, lalu login offline bisa dipakai semua akun.");
+          return;
+        }
         const u = await verifikasiAkunOffline(nama, sandiEfektif);
         if (u) {
           setToken("offline");
+          // Simpan sesi agar aplikasi tetap membuka akun INI saat dimuat ulang tanpa internet
+          simpanSnapshot("session", { authenticated: true as const, user: u });
           qc.setQueryData(qk.session, { authenticated: true as const, user: u });
           setMobileScreen(layarAwal(u.role));
-          toast.info(`MODE OFFLINE — halo ${u.nama}. Data baru disimpan di perangkat & otomatis terkirim saat online.`);
+          toast.info(`MODE OFFLINE — halo ${u.nama}. Data baru disimpan di perangkat; untuk mengirim ke server login ulang saat online.`);
           return;
         }
-        toast.error("Server tidak terjangkau & akun belum pernah login di perangkat ini — sambungkan internet lalu coba lagi.");
+        toast.error(
+          jumlahAkunOffline() > 0
+            ? "Nama pengguna atau kata sandi salah (mode offline)."
+            : "Akun belum tersedia untuk login offline di HP ini. Saat online: ikon gerigi → Unduh Master (sekali) agar semua akun bisa login offline.",
+        );
         return;
       }
       toast.error((e as Error).message);
@@ -204,9 +218,17 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
       if (!res.ok) throw new Error((body.error as string) ?? `Gagal (${res.status})`);
       const ukuran = simpanMasterCache(body as never, getServerUrl() ?? "(server bawaan)");
       setCache(bacaMasterCache());
+      // Akun semua pengguna untuk login offline (terpisah dari master agar tidak ikut tertimpa)
+      let infoAkun = "";
+      try {
+        const n = await unduhAkunOffline();
+        infoAkun = ` • ${n} akun siap login offline`;
+      } catch (e) {
+        infoAkun = ` • akun login-offline GAGAL diunduh (${(e as Error).message})`;
+      }
       setUnduh("ok");
       setInfoUnduh(
-        `Tersimpan: ${body.baraks?.length ?? 0} perumahan • ${body.afdelings?.length ?? 0} afdeling • ${body.checklist?.length ?? 0} item checklist • ${(ukuran / 1024).toFixed(1)} KB`,
+        `Tersimpan: ${body.baraks?.length ?? 0} perumahan • ${body.afdelings?.length ?? 0} afdeling • ${body.checklist?.length ?? 0} item checklist • ${(ukuran / 1024).toFixed(1)} KB${infoAkun}`,
       );
     } catch (e) {
       setUnduh("gagal");
@@ -216,9 +238,10 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
 
   const hapusCache = () => {
     hapusMasterCache();
+    hapusAkunSemua();
     setCache(null);
     setUnduh("idle");
-    setInfoUnduh("Cache data master dihapus dari perangkat.");
+    setInfoUnduh("Cache data master & daftar akun offline dihapus dari perangkat.");
   };
 
   const sinkronSekarang = async () => {
@@ -340,6 +363,16 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
               : "Semua data sudah tersinkron dengan server."}
             {sinkronTerakhir ? ` Sinkron terakhir: ${fmtTanggalWaktu(sinkronTerakhir.waktu)}.` : ""}
           </p>
+          <div className="mt-2">
+            <Label className="text-[12px] text-slate-500">Kode perangkat (isi bila diminta admin)</Label>
+            <Input
+              defaultValue={bacaKodePerangkat()}
+              onChange={(e) => simpanKodePerangkat(e.target.value)}
+              placeholder="kosongkan bila tidak ada"
+              autoCapitalize="none"
+              className="mt-1 h-9 text-[13px]"
+            />
+          </div>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Button onClick={unduhMaster} disabled={unduh === "jalan"} className="h-9 bg-forest text-[12.5px] font-bold hover:bg-forest-deep">
               {unduh === "jalan" ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-1 h-3.5 w-3.5" />} Unduh Master
@@ -356,7 +389,7 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
           {garisStatus(infoUnduh, unduh)}
           {garisStatus(infoSink, sink)}
           <p className="mt-1 text-[10.5px] leading-relaxed text-slate-400">
-            Cache master dipakai otomatis bila server tidak terjangkau (tidak memuat data pengguna). Pemeriksaan, temuan, tindak lanjut &amp; verifikasi yang dibuat saat offline masuk antrean perangkat dan terkirim otomatis saat online (setelah login / buka aplikasi).
+            Setelah Unduh Master, semua akun terdaftar bisa login walau HP tanpa internet, dan cache master dipakai otomatis bila server tidak terjangkau ({jumlahAkunOffline()} akun tersimpan di HP ini). Pemeriksaan, temuan, tindak lanjut &amp; verifikasi yang dibuat saat offline masuk antrean perangkat dan terkirim otomatis saat online (setelah login / buka aplikasi).
           </p>
         </section>
 
@@ -425,6 +458,7 @@ export function ProfileScreen() {
     try {
       await qc.invalidateQueries({ queryKey: qk.master });
       await qc.refetchQueries({ queryKey: qk.master });
+      await segarkanAkunOfflineDiam(true); // perbarui juga daftar akun login-offline
       toast.success(`Master data terbaru terunduh (${master?.checklist.length ?? 27} item • ${master?.baraks.length ?? 9} perumahan • ${master?.afdelings.length ?? 4} afdeling • ${master?.users.length ?? 8} user)`);
     } finally {
       setMUnduh(false);
@@ -478,6 +512,12 @@ export function ProfileScreen() {
     <div className="flex h-full flex-col">
       <ScreenHeader title="Data" />
       <div className="flex-1 overflow-y-auto thin-scroll p-3">
+        {getToken() === "offline" && (
+          <div className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-[12.5px] leading-relaxed text-amber-900">
+            <p className="font-bold">Mode offline</p>
+            <p className="mt-0.5">Aplikasi tetap bisa dipakai seperti biasa. Untuk mengirim data ke server, keluar lalu login ulang saat HP online — data yang menunggu tetap aman di perangkat.</p>
+          </div>
+        )}
         <div className="rounded-xl border bg-white p-3">
           <p className="text-[12px] font-bold text-slate-500">SERVER & SINKRONISASI</p>
           <div className="mt-2 space-y-1.5 text-[12px] text-slate-600">
