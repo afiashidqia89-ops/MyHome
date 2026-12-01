@@ -1,4 +1,4 @@
-# RumahLayak
+# MyHome
 
 Sistem pemeriksaan kelayakan perumahan & fasilitas karyawan (Kamishibai Digital) untuk emplasemen perkebunan sawit. Pemeriksaan mingguan 27 item dalam 4 kartu, temuan berlevel dengan matriks approval, tindak lanjut berfoto ber-GPS, rekap papan kanban, dan ekspor XLSX/JSON.
 
@@ -53,11 +53,11 @@ Ringkas:
 
 ```bash
 # 1. Push repo ke GitHub
-git remote add origin https://github.com/<akun>/rumahlayak.git
+git remote add origin https://github.com/<akun>/myhome.git
 git push -u origin main
 
 # 2. Isi Neon dengan data (porting persis demo, atau seed segar)
-scripts/deploy/neon-sync.sh "postgresql://…neon.tech/rumahlayak?sslmode=require" --port
+scripts/deploy/neon-sync.sh "postgresql://…neon.tech/myhome?sslmode=require" --port
 
 # 3. Import repo di Vercel, set env DATABASE_URL + AUTH_SECRET → Deploy
 

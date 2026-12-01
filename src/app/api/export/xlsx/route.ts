@@ -96,7 +96,7 @@ export async function GET(req: Request) {
   return new Response(new Uint8Array(buf), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="RumahLayak_Kamishibai_${periode}.xlsx"`,
+      "Content-Disposition": `attachment; filename="MyHome_Kamishibai_${periode}.xlsx"`,
     },
   });
 }

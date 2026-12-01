@@ -49,7 +49,7 @@ export async function GET() {
   return new Response(JSON.stringify(payload, null, 2), {
     headers: {
       "Content-Type": "application/json",
-      "Content-Disposition": `attachment; filename="RumahLayak_data_${new Date().toISOString().slice(0, 10)}.json"`,
+      "Content-Disposition": `attachment; filename="MyHome_data_${new Date().toISOString().slice(0, 10)}.json"`,
     },
   });
 }

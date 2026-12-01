@@ -60,8 +60,7 @@ export function WebLayout({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-4">
           <LogoMark size={36} />
           <div>
-            <p className="text-[14px] font-extrabold text-white">RumahLayak</p>
-            <p className="text-[9.5px] text-gold">Portal Web — Kamishibai Digital</p>
+            <p className="text-[14px] font-extrabold text-white">MyHome</p>
           </div>
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">
@@ -128,7 +127,7 @@ export function WebLayout({ children }: { children: React.ReactNode }) {
 
         <main className="flex-1 p-4 md:p-6">{children}</main>
         <footer className="mt-auto border-t bg-white px-6 py-3 text-center text-[10px] text-slate-400">
-          RumahLayak — Sistem pemeriksaan kelayakan perumahan & fasilitas karyawan • Stack: Next.js + PostgreSQL (Neon) + Vercel + Capacitor
+          MyHome — Sistem pemeriksaan kelayakan perumahan & fasilitas karyawan • Stack: Next.js + PostgreSQL (Neon) + Vercel + Capacitor
         </footer>
       </div>
     </div>
