@@ -1,4 +1,4 @@
-# RumahLayak — Panduan Deployment (GitHub + Neon + Vercel)
+# MyHome — Panduan Deployment (GitHub + Neon + Vercel)
 
 Panduan lengkap membawa aplikasi dari sandbox demo ke produksi: kode di **GitHub**, database di **Neon PostgreSQL**, aplikasi berjalan di **Vercel**, dan APK Android mengarah ke domain Vercel.
 
@@ -18,11 +18,11 @@ Panduan lengkap membawa aplikasi dari sandbox demo ke produksi: kode di **GitHub
 
 ## 1. GitHub — simpan kode
 
-Repo GitHub **rumahlayak** sudah disiapkan (kosong). Tinggal sambungkan dan push:
+Repo GitHub **myhome** sudah disiapkan (kosong). Tinggal sambungkan dan push:
 
 ```bash
 cd <folder proyek>
-git remote add origin https://github.com/<akun-anda>/rumahlayak.git
+git remote add origin https://github.com/<akun-anda>/myhome.git
 git push -u origin main
 ```
 
@@ -32,11 +32,11 @@ Yang **tidak** masuk (sudah di `.gitignore`): `.env`, `db/*.db`, foto upload, ar
 ## 2. Neon — buat database PostgreSQL
 
 1. Buka [console.neon.tech](https://console.neon.tech) → **New Project**.
-2. Nama proyek: `rumahlayak`; **Region: Singapore (AWS ap-southeast-1)** — paling dekat dengan Kalimantan.
+2. Nama proyek: `myhome`; **Region: Singapore (AWS ap-southeast-1)** — paling dekat dengan Kalimantan.
 3. Buka **Dashboard → Connection Details** dan salin **connection string** langsung (host TANPA akhiran `-pooler`), format:
 
 ```
-postgresql://<user>:<password>@ep-xxx.ap-southeast-1.aws.neon.tech/rumahlayak?sslmode=require
+postgresql://<user>:<password>@ep-xxx.ap-southeast-1.aws.neon.tech/myhome?sslmode=require
 ```
 
 > Mengapa langsung (bukan pooled)? Perintah `prisma db push` yang dijalankan saat build Vercel membutuhkan koneksi langsung. Untuk skala demo, koneksi langsung aman dipakai juga saat runtime. Jika kelak traffic tinggi, aktifkan pooled connection untuk aplikasi dan simpan yang langsung untuk migrasi.
@@ -52,13 +52,13 @@ Semua data demo sandbox siap dibangun ke Neon lewat satu skrip. Pilih salah satu
 Meng-copy seluruh isi `db/custom.db` dengan ID asli dipertahankan: struktur estate/kebun/afdeling/9 perumahan, 9 pengguna + 10 binding multi-level, 4 kartu + 27 item checklist, 4 matriks approval, **12 inspeksi (kode PRM-W#-##)**, 324 hasil item, **22 foto (dataUrl + GPS)**, 7 temuan (TND-###), 4 tindak lanjut, 24 log aktivitas.
 
 ```bash
-scripts/deploy/neon-sync.sh "postgresql://…neon.tech/rumahlayak?sslmode=require"
+scripts/deploy/neon-sync.sh "postgresql://…neon.tech/myhome?sslmode=require"
 ```
 
 **Pilihan B — Seed segar: data demo standar dari `prisma/seed.ts`**
 
 ```bash
-scripts/deploy/neon-sync.sh "postgresql://…neon.tech/rumahlayak?sslmode=require" --seed
+scripts/deploy/neon-sync.sh "postgresql://…neon.tech/myhome?sslmode=require" --seed
 ```
 
 > ⚠️ `--seed` menghapus seluruh data yang ada di Neon sebelum menanam ulang.
@@ -73,13 +73,13 @@ Tanpa skrip (manual): `DATABASE_URL=<neon> scripts/deploy/prepare-postgres.sh` l
 
 ## 4. Vercel — deploy aplikasi
 
-1. [vercel.com/new](https://vercel.com/new) → **Import** repo `rumahlayak` dari GitHub.
+1. [vercel.com/new](https://vercel.com/new) → **Import** repo `myhome` dari GitHub.
 2. Framework: **Next.js** (terdeteksi otomatis). `vercel.json` sudah menetapkan build command yang benar — meng-generate schema PostgreSQL lalu `prisma db push` lalu `next build`, jadi tabel Neon selalu selaras dengan skema repo.
 3. **Environment Variables** (Project → Settings → Environment Variables, untuk Production + Preview):
 
    | Variabel | Nilai | Contoh |
    |---|---|---|
-   | `DATABASE_URL` | connection string Neon (langkah 2) | `postgresql://user:pass@ep-xxx…neon.tech/rumahlayak?sslmode=require` |
+   | `DATABASE_URL` | connection string Neon (langkah 2) | `postgresql://user:pass@ep-xxx…neon.tech/myhome?sslmode=require` |
    | `AUTH_SECRET` | string acak panjang — buat dengan `openssl rand -hex 32` | `9f1c…` (64 karakter hex) |
 
 4. (Disarankan) Settings → Functions → **Region: Singapore (sin1)** — satu wilayah dengan Neon, respons lebih cepat.
@@ -158,7 +158,7 @@ Hasil: `android/app/build/outputs/apk/debug/app-debug.apk` — siap dipasang unt
 ### 6.6 APK rilis bertanda tangan (opsional — untuk distribusi luas)
 
 ```bash
-keytool -genkeypair -v -keystore rumahlayak.keystore -alias rumahlayak -keyalg RSA -keysize 2048 -validity 10000
+keytool -genkeypair -v -keystore myhome.keystore -alias myhome -keyalg RSA -keysize 2048 -validity 10000
 ```
 
 Lalu di `android/app/build.gradle` tambahkan `signingConfigs.release` (simpan sandi di `gradle.properties` lokal, JANGAN di-commit) dan jalankan `gradlew assembleRelease` → `app-release.apk`.
@@ -189,7 +189,7 @@ Repo memuat workflow **`.github/workflows/build-apk.yml`**: GitHub membangun APK
    - Name: `APP_SERVER_URL`
    - Value: `https://<domain-vercel-Anda>.vercel.app`
 2. Tab **Actions** di repo → workflow **Build APK** → **Run workflow** (atau otomatis tiap push ke `main` yang menyentuh `src/`, `www/`, `capacitor.config.ts`, `package.json`).
-3. Setelah run hijau (±4–6 menit) → unduh APK di bagian **Artifacts** (bawah halaman run, `RumahLayak-debug-apk`) atau di halaman **Releases** (file `RumahLayak-v<versi>-debug.apk` terlampir pada release terbaru).
+3. Setelah run hijau (±4–6 menit) → unduh APK di bagian **Artifacts** (bawah halaman run, `MyHome-debug-apk`) atau di halaman **Releases** (file `MyHome-v<versi>-debug.apk` terlampir pada release terbaru).
 
 **Cara versi naik otomatis** (logika di `scripts/apk/apply-version.mjs`):
 
@@ -197,7 +197,7 @@ Repo memuat workflow **`.github/workflows/build-apk.yml`**: GitHub membangun APK
 |---|---|---|
 | `versionCode` | nomor build GitHub (`GITHUB_RUN_NUMBER`, +1 tiap workflow jalan) | `7` |
 | `versionName` | mayor.minor dari `package.json` + nomor build | `0.2.7` |
-| Nama file APK | dibuat dari versionName | `RumahLayak-v0.2.7-debug.apk` |
+| Nama file APK | dibuat dari versionName | `MyHome-v0.2.7-debug.apk` |
 | Tag Release | dibuat otomatis per build | `v0.2.7` |
 
 Karena `versionCode` selalu naik, Android menganggap APK terbaru sebagai **pembaruan** — bisa dipasang langsung di atas versi lama tanpa uninstall.
@@ -214,8 +214,8 @@ Untuk APK **rilis bertanda tangan** di CI (opsional): simpan keystore base64 + s
 
 | Nama yang tampil di mana | File yang diedit | Bagian |
 |---|---|---|
-| Di bawah ikon APK (launcher Android) | `capacitor.config.ts` | `appName: "RumahLayak"` |
-| Nama file APK & judul Release GitHub | Variabel repo `APP_NAME` (opsional) | Settings → Variables; kosong = `RumahLayak` |
+| Di bawah ikon APK (launcher Android) | `capacitor.config.ts` | `appName: "MyHome"` |
+| Nama file APK & judul Release GitHub | Variabel repo `APP_NAME` (opsional) | Settings → Variables; kosong = `MyHome` |
 | Judul tab browser (web dashboard) | `src/app/layout.tsx` | `metadata.title` |
 | Halaman jembatan saat APK menyala | `www/index.html` | `<title>` dan `<h1>` |
 | Nama aplikasi PWA (web install) | `public/manifest.webmanifest` | `name` & `short_name` |

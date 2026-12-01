@@ -1,5 +1,5 @@
 // ============================================================
-// RumahLayak — Data seed prototipe
+// MyHome — Data seed prototipe
 // Sumber: file "Projek aplikasi cek perumahan.xlsx"
 // (Papan Rekap Kamishibai, Menu Pemeriksaan, Riwayat, Guideline Auditor)
 // ============================================================
@@ -231,7 +231,7 @@ export function fotoSvg(judul: string, sub: string): string {
   <rect x="264" y="196" width="34" height="74" fill="#d4af37" opacity="0.55"/>
   <rect x="188" y="180" width="46" height="46" fill="#8fb996" opacity="0.35"/>
   <rect x="330" y="180" width="46" height="46" fill="#8fb996" opacity="0.35"/>
-  <text x="280" y="318" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold" fill="#ffffff">RUMAHLAYAK • FOTO AUDIT</text>
+  <text x="280" y="318" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold" fill="#ffffff">MYHOME • FOTO AUDIT</text>
   <text x="280" y="340" text-anchor="middle" font-family="Arial" font-size="12" fill="#d4af37">${judul} • ${sub}</text>
 </svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;

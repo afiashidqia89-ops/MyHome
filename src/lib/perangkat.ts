@@ -1,6 +1,6 @@
 "use client";
 // ============================================================
-// RumahLayak — Helper PERANGKAT REAL (bukan simulasi)
+// MyHome — Helper PERANGKAT REAL (bukan simulasi)
 //
 // 1. lokasiSaatIni()   → GPS ASLI. Di APK izin lokasi DIMINTA
 //    EKSPLISIT lebih dulu (checkPermissions → requestPermissions)
@@ -40,7 +40,7 @@ export function diApk(): boolean {
 function pesanErrorLokasi(e: unknown): Error {
   const teks = String((e as Error)?.message ?? e ?? "");
   if (/denied|permission|izin/i.test(teks)) {
-    return new Error("Izin lokasi ditolak — buka Pengaturan HP → Aplikasi → RumahLayak → izinkan Lokasi.");
+    return new Error("Izin lokasi ditolak — buka Pengaturan HP → Aplikasi → MyHome → izinkan Lokasi.");
   }
   if (/unavailable|no location|position unavailable/i.test(teks)) {
     return new Error("Sinyal GPS tidak terjangkau — coba lagi di tempat lebih terbuka.");
@@ -68,7 +68,7 @@ async function pastikanIzinLokasi(): Promise<void> {
   } catch (e) {
     const teks = String((e as Error)?.message ?? e ?? "");
     if (/denied|ditolak/i.test(teks)) {
-      throw new Error("Izin lokasi ditolak — buka Pengaturan HP → Aplikasi → RumahLayak → izinkan Lokasi.");
+      throw new Error("Izin lokasi ditolak — buka Pengaturan HP → Aplikasi → MyHome → izinkan Lokasi.");
     }
     throw e; // kegagalan lain biarkan muncul apa adanya
   }
@@ -161,7 +161,7 @@ export function beriWatermark(sumber: HTMLCanvasElement, judul: string, sub: str
   const fs2 = Math.max(8, Math.round(tinggiBand * 0.26));
   ctx.fillStyle = "#ffffff";
   ctx.font = `bold ${fs1}px Arial`;
-  ctx.fillText("RUMAHLAYAK • FOTO AUDIT TERGEOTAG", 10, H - tinggiBand + fs1 + 2);
+  ctx.fillText("MYHOME • FOTO AUDIT TERGEOTAG", 10, H - tinggiBand + fs1 + 2);
   ctx.fillStyle = "#d4af37";
   ctx.font = `${fs2}px Arial`;
   const teks = `${judul} | ${sub}`;
