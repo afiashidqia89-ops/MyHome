@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 960">
+  <!-- MyHome — sampul login: ilustrasi perumahan asri (pagi hari) -->
+  <defs>
+    <linearGradient id="langit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7EC3E8"/>
+      <stop offset="0.30" stop-color="#A9D8F0"/>
+      <stop offset="0.62" stop-color="#F7EBD3"/>
+      <stop offset="1" stop-color="#F6E6C0"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFF4CD" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#FFF4CD" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#FFF4CD" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="lembut" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+
+  <!-- langit -->
+  <rect width="720" height="960" fill="url(#langit)"/>
+
+  <!-- matahari -->
+  <circle cx="533" cy="154" r="86" fill="url(#halo)"/>
+  <circle cx="533" cy="154" r="34" fill="#FFF7D6"/>
+
+  <!-- awan -->
+  <g fill="#FFFFFF" filter="url(#lembut)">
+    <g opacity="0.9">
+      <ellipse cx="130" cy="132" rx="78" ry="15"/>
+      <ellipse cx="130" cy="118" rx="46" ry="16"/>
+    </g>
+    <g opacity="0.8">
+      <ellipse cx="318" cy="222" rx="56" ry="11"/>
+      <ellipse cx="318" cy="211" rx="32" ry="12"/>
+    </g>
+    <g opacity="0.75">
+      <ellipse cx="614" cy="318" rx="64" ry="12"/>
+      <ellipse cx="614" cy="306" rx="36" ry="13"/>
+    </g>
+  </g>
+
+  <!-- tanah jauh (pita antara cakrawala dan halaman) -->
+  <rect x="0" y="584" width="720" height="176" fill="#EFE0BE"/>
+
+  <!-- pohon jauh (garis cakrawala) -->
+  <g fill="#588665">
+    <rect x="0" y="570" width="720" height="22"/>
+    <circle cx="17" cy="566" r="17"/><circle cx="52" cy="560" r="19"/><circle cx="88" cy="566" r="17"/>
+    <circle cx="123" cy="559" r="19"/><circle cx="158" cy="566" r="17"/><circle cx="193" cy="560" r="19"/>
+    <circle cx="228" cy="566" r="17"/><circle cx="263" cy="559" r="19"/><circle cx="298" cy="566" r="17"/>
+    <circle cx="333" cy="560" r="19"/><circle cx="368" cy="566" r="17"/><circle cx="403" cy="559" r="19"/>
+    <circle cx="438" cy="566" r="17"/><circle cx="473" cy="560" r="19"/><circle cx="508" cy="566" r="17"/>
+    <circle cx="543" cy="559" r="19"/><circle cx="578" cy="566" r="17"/><circle cx="613" cy="560" r="19"/>
+    <circle cx="648" cy="566" r="17"/><circle cx="683" cy="559" r="19"/><circle cx="712" cy="566" r="17"/>
+  </g>
+
+  <!-- palem siluet (berakar di tanah jauh) -->
+  <g stroke="#265C3E" fill="none" stroke-linecap="round">
+    <path d="M 78 706 C 68 600 66 500 88 445" stroke-width="9"/>
+    <g stroke-width="7">
+      <path d="M 88 445 q -55 -14 -80 8"/>
+      <path d="M 88 445 q -46 -44 -22 -76"/>
+      <path d="M 88 445 q -8 -58 22 -84"/>
+      <path d="M 88 445 q 34 -50 66 -52"/>
+      <path d="M 88 445 q 52 -22 76 6"/>
+      <path d="M 88 445 q 44 20 52 54"/>
+    </g>
+    <path d="M 636 712 C 644 608 644 520 626 462" stroke-width="8"/>
+    <g stroke-width="6">
+      <path d="M 626 462 q -52 -12 -76 8"/>
+      <path d="M 626 462 q -42 -40 -18 -70"/>
+      <path d="M 626 462 q -6 -52 22 -76"/>
+      <path d="M 626 462 q 32 -44 62 -44"/>
+      <path d="M 626 462 q 48 -18 70 8"/>
+      <path d="M 626 462 q 40 20 46 50"/>
+    </g>
+    <path d="M 214 700 C 210 610 214 545 226 500" stroke-width="7"/>
+    <g stroke-width="5">
+      <path d="M 226 500 q -40 -10 -58 6"/>
+      <path d="M 226 500 q -32 -30 -12 -52"/>
+      <path d="M 226 500 q -4 -40 18 -58"/>
+      <path d="M 226 500 q 26 -34 48 -32"/>
+      <path d="M 226 500 q 36 -14 54 6"/>
+    </g>
+    <path d="M 512 702 C 518 616 518 552 506 504" stroke-width="7"/>
+    <g stroke-width="5">
+      <path d="M 506 504 q -38 -8 -54 6"/>
+      <path d="M 506 504 q -30 -28 -10 -48"/>
+      <path d="M 506 504 q -2 -36 18 -54"/>
+      <path d="M 506 504 q 24 -32 46 -30"/>
+      <path d="M 506 504 q 34 -12 50 8"/>
+    </g>
+  </g>
+
+  <!-- deretan rumah -->
+  <!-- rumah kiri -->
+  <g>
+    <polygon points="13,673 121,622 229,673" fill="#C96F4A"/>
+    <polygon points="110,631 121,622 132,631" fill="#FFE4C0"/>
+    <rect x="25" y="673" width="192" height="72" fill="#F5EBDC"/>
+    <rect x="25" y="741" width="192" height="4" fill="#E3D5BC"/>
+    <rect x="120" y="701" width="27" height="44" rx="4" fill="#5E4634"/>
+    <rect x="48" y="686" width="26" height="22" fill="#FFDE82" stroke="#FFFFFF" stroke-width="2.5"/>
+    <line x1="61" y1="686" x2="61" y2="708" stroke="#FFFFFF" stroke-width="2"/>
+    <rect x="168" y="686" width="26" height="22" fill="#FFDE82" stroke="#FFFFFF" stroke-width="2.5"/>
+    <line x1="181" y1="686" x2="181" y2="708" stroke="#FFFFFF" stroke-width="2"/>
+  </g>
+  <!-- rumah tengah -->
+  <g>
+    <polygon points="262,667 377,613 492,667" fill="#B85C3B"/>
+    <polygon points="366,623 377,613 388,623" fill="#FFE4C0"/>
+    <rect x="275" y="667" width="204" height="78" fill="#EEE2CD"/>
+    <rect x="275" y="741" width="204" height="4" fill="#DFD0B5"/>
+    <rect x="360" y="697" width="30" height="48" rx="4" fill="#5E4634"/>
+    <rect x="298" y="682" width="28" height="24" fill="#FFDE82" stroke="#FFFFFF" stroke-width="2.5"/>
+    <line x1="312" y1="682" x2="312" y2="706" stroke="#FFFFFF" stroke-width="2"/>
+    <rect x="428" y="682" width="28" height="24" fill="#FFDE82" stroke="#FFFFFF" stroke-width="2.5"/>
+    <line x1="442" y1="682" x2="442" y2="706" stroke="#FFFFFF" stroke-width="2"/>
+  </g>
+  <!-- rumah kanan -->
+  <g>
+    <polygon points="495,673 601,624 707,673" fill="#D17A52"/>
+    <polygon points="590,633 601,624 612,633" fill="#FFE4C0"/>
+    <rect x="507" y="673" width="188" height="72" fill="#F7EFE2"/>
+    <rect x="507" y="741" width="188" height="4" fill="#E3D5BC"/>
+    <rect x="585" y="701" width="26" height="44" rx="4" fill="#5E4634"/>
+    <rect x="528" y="686" width="26" height="22" fill="#FFDE82" stroke="#FFFFFF" stroke-width="2.5"/>
+    <line x1="541" y1="686" x2="541" y2="708" stroke="#FFFFFF" stroke-width="2"/>
+    <rect x="648" y="686" width="26" height="22" fill="#FFDE82" stroke="#FFFFFF" stroke-width="2.5"/>
+    <line x1="661" y1="686" x2="661" y2="708" stroke="#FFFFFF" stroke-width="2"/>
+  </g>
+
+  <!-- halaman berlapis -->
+  <ellipse cx="360" cy="815" rx="520" ry="80" fill="#7FBF6A"/>
+  <ellipse cx="360" cy="880" rx="580" ry="96" fill="#5FA84F"/>
+  <rect x="0" y="912" width="720" height="48" fill="#4C9440"/>
+
+  <!-- jalan setapak (lebar di depan, menyempit ke rumah) -->
+  <polygon points="295,960 425,960 395,798 325,798" fill="#E2DCCD"/>
+  <polygon points="312,960 408,960 386,798 334,798" fill="#EEE9DC"/>
+
+  <!-- semak & bunga -->
+  <g>
+    <ellipse cx="86" cy="852" rx="36" ry="24" fill="#3F8F3D"/>
+    <ellipse cx="216" cy="882" rx="28" ry="19" fill="#388437"/>
+    <ellipse cx="620" cy="848" rx="33" ry="22" fill="#3F8F3D"/>
+    <ellipse cx="490" cy="888" rx="24" ry="16" fill="#388437"/>
+    <g fill="#E76A6A">
+      <circle cx="72" cy="844" r="4"/><circle cx="92" cy="838" r="4"/><circle cx="86" cy="858" r="4"/>
+      <circle cx="612" cy="840" r="4"/><circle cx="630" cy="848" r="4"/><circle cx="606" cy="856" r="4"/>
+      <circle cx="208" cy="876" r="3.5"/><circle cx="224" cy="884" r="3.5"/>
+      <circle cx="484" cy="884" r="3.5"/><circle cx="498" cy="890" r="3.5"/>
+    </g>
+  </g>
+</svg>
