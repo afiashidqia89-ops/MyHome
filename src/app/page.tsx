@@ -81,7 +81,7 @@ function WebApp() {
   );
 }
 
-/** Login untuk mode Web — SAMPUL dua panel (kiri: brand/fitur, kanan: form).
+/** Login untuk mode Web — SAMPUL dua panel (kiri: gambar perumahan asri, kanan: form).
  *  Tanpa teks/akun demo (tampilan produksi). */
 function WebLogin() {
   const qc = useQueryClientSafe();
@@ -109,39 +109,20 @@ function WebLogin() {
     }
   };
 
-  const fitur = [
-    { judul: "Papan Kamishibai Digital", isi: "Status layak/tidak layak 27 item per perumahan, langsung dari lapangan" },
-    { judul: "GPS & Foto Tergeotag", isi: "Koordinat ditag 1x di depan rumah + foto kamera bawaan ber-watermark" },
-    { judul: "Temuan & Jalur Approval", isi: "Level 1–4: Swakelola kebun hingga GS Project / Corporate (Capex)" },
-    { judul: "Offline-First", isi: "Pemeriksaan disimpan aman di perangkat, dikirim lewat Sinkron Sekarang" },
-  ];
-
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-br from-slate-100 via-white to-slate-200 p-4 md:p-8">
       <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border bg-white shadow-xl lg:grid-cols-[1.1fr_1fr]">
-        {/* ---- PANEL BRAND (desktop) ---- */}
-        <div className="relative hidden flex-col justify-between bg-gradient-to-br from-forest via-forest-deep to-[#0b2416] p-8 text-white lg:flex">
-          <div>
-            <div className="flex items-center gap-3">
-              <LogoMark size={52} />
-              <div>
-                <p className="text-[20px] font-extrabold leading-tight">RumahLayak</p>
-                <p className="text-[11px] text-gold">Portal Web — Kamishibai Emplasemen</p>
-              </div>
-            </div>
-            <p className="mt-6 text-[12.5px] leading-relaxed text-white/80">
-              Sistem pemeriksaan kelayakan perumahan &amp; fasilitas karyawan. Satu sumber data untuk papan audit, tindak lanjut perbaikan, dan pelaporan corporate.
-            </p>
-            <div className="mt-6 space-y-3">
-              {fitur.map((f) => (
-                <div key={f.judul} className="rounded-xl bg-white/10 px-3.5 py-2.5 ring-1 ring-white/15">
-                  <p className="text-[12px] font-bold text-gold">{f.judul}</p>
-                  <p className="mt-0.5 text-[10.5px] leading-relaxed text-white/75">{f.isi}</p>
-                </div>
-              ))}
+        {/* ---- PANEL SAMPUL (desktop): gambar perumahan asri ---- */}
+        <div className="relative hidden lg:block">
+          <img src="/login-cover.svg" alt="Perumahan &amp; fasilitas karyawan yang asri" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/25" />
+          <div className="absolute left-6 top-6 flex items-center gap-3 rounded-2xl bg-black/35 px-4 py-3 text-white ring-1 ring-white/20 backdrop-blur-sm">
+            <LogoMark size={44} />
+            <div>
+              <p className="text-[18px] font-extrabold leading-tight">MyHome</p>
+              <p className="text-[10.5px] text-gold">Portal Web — Kamishibai Emplasemen</p>
             </div>
           </div>
-          <p className="mt-6 text-[9.5px] text-white/50">Sesi JWT ter-enkripsi 7 hari • bcrypt password • audit trail penuh • PostgreSQL Neon</p>
         </div>
 
         {/* ---- PANEL FORM ---- */}
@@ -150,7 +131,7 @@ function WebLogin() {
           <div className="mb-6 flex items-center gap-3 lg:hidden">
             <LogoMark size={44} />
             <div>
-              <p className="text-[16px] font-extrabold text-slate-800">RumahLayak</p>
+              <p className="text-[16px] font-extrabold text-slate-800">MyHome</p>
               <p className="text-[10.5px] text-slate-500">Portal Web — Kamishibai Emplasemen</p>
             </div>
           </div>
@@ -314,7 +295,7 @@ function AppRoot() {
       <div className="flex min-h-[100dvh] items-center justify-center bg-forest-deep">
         <div className="animate-pulse text-center text-white">
           <LogoMark size={64} />
-          <p className="mt-3 text-[13px] font-bold">RumahLayak — menghubungkan ke server...</p>
+          <p className="mt-3 text-[13px] font-bold">MyHome — menghubungkan ke server...</p>
         </div>
       </div>
     );
