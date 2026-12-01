@@ -1,5 +1,5 @@
 "use client";
-import type { Finding, Inspection, StatusNilai } from "./types";
+import type { Barak, Finding, Inspection, MasterData, StatusNilai } from "./types";
 import { KARTU } from "./data";
 // ---------- Format ----------
 export function fmtTanggal(iso?: string) {
@@ -35,6 +35,91 @@ export function namaBarakSingkat(namaBarak: string, namaAfdeling?: string | null
 export function ringkasBinding(bindings: string[] | undefined | null, fallback = "Corporate"): string {
   if (!bindings || bindings.length === 0) return fallback;
   return bindings.map((b) => b.split(" / ").slice(-2).join(" / ")).join(" • ");
+}
+
+// ---------- Perumahan sesuai binding kebun user (penjaga di sisi klien) ----------
+// Peta & daftar titik HANYA menampilkan perumahan yang ada di kebun/unit yang
+// terikat pada user yang sedang login. Server memang sudah mengirim master data
+// sesuai binding, tapi master bisa juga berasal dari cache offline perangkat
+// (cache pra-login publik berisi SEMUA kebun, atau cache milik user lain) —
+// filter ini menjamin peta tetap mengikuti binding user yang login.
+
+/** Info sesi minimum yang dipakai untuk filter binding (SessionUser cocok). */
+export interface SesiScope {
+  role?: string;
+  kebunId?: string | null;
+  bindings?: string[] | null;
+}
+
+/** Resolusi kebun dari label binding sesi ("… / Kebun Mandor / Afdeling I"):
+ *  • label berisi nama kebun → kebun itu yang diikat;
+ *  • label HANYA nama estate (binding level estate) → SEMUA kebun di bawahnya.
+ *  Nama estate yang hanya jadi induk label ("Estate… / Kebun…") tidak
+ *  diperluas — yang menentukan bagian kebunnya. */
+function kebunIdsDariLabelSesi(sesi: SesiScope, master: MasterData): Set<string> {
+  const ids = new Set<string>();
+  const namaKebun = new Map(master.kebuns.map((k) => [k.nama, k.id] as const));
+  const namaEstate = new Map(master.estates.map((e) => [e.nama, e.id] as const));
+  for (const label of sesi.bindings ?? []) {
+    const bagian = label.split(" / ").filter(Boolean);
+    if (bagian.length === 1) {
+      const idEstate = namaEstate.get(bagian[0]);
+      if (idEstate) {
+        master.kebuns.forEach((k) => {
+          if (k.estateId === idEstate) ids.add(k.id);
+        });
+      }
+      continue;
+    }
+    for (const b of bagian) {
+      const idKebun = namaKebun.get(b);
+      if (idKebun) ids.add(idKebun);
+    }
+  }
+  return ids;
+}
+
+/** Saring perumahan berdasarkan binding sesi — fallback ketika master berasal
+ *  dari cache yang tidak membawa scope yang bisa dipercaya. Gabungkan kolom
+ *  kebunId lama dengan kebun yang terbaca dari label binding (user multi-kebun). */
+function saringDariSesi(baraks: Barak[], master: MasterData, sesi: SesiScope): Barak[] {
+  if (sesi.role === "ADMIN") return baraks; // admin corporate — seluruh kebun
+  const ids = kebunIdsDariLabelSesi(sesi, master);
+  if (sesi.kebunId) ids.add(sesi.kebunId);
+  const afdIzin = new Set(master.afdelings.filter((a) => ids.has(a.kebunId)).map((a) => a.id));
+  return baraks.filter((b) => afdIzin.has(b.afdelingId));
+}
+
+export function barakSesuaiBinding(master: MasterData | null | undefined, sesi?: SesiScope | null): Barak[] {
+  const semua = master?.baraks ?? [];
+  if (!master) return semua;
+
+  // 1) Master punya scope eksplisit "semua" → sah hanya untuk ADMIN. Bila dipakai
+  //    user non-admin (cache lintas akun), jatuh ke filter binding sesi.
+  if (master.scopeSemua === true) {
+    if (!sesi || sesi.role === "ADMIN") return semua;
+    return saringDariSesi(semua, master, sesi);
+  }
+
+  // 2) Scope eksplisit per-perumahan (hasil resolusi server untuk user ini) —
+  //    cerminan persis binding: kebun → afdeling → perumahan.
+  const barakIds = master.scopeBarakIds ?? [];
+  if (barakIds.length > 0) {
+    const izin = new Set(barakIds);
+    return semua.filter((b) => izin.has(b.id));
+  }
+
+  // 3) Scope per kebun (binding di level estate/kebun).
+  const kebunIds = master.scopeKebunIds ?? [];
+  if (kebunIds.length > 0) {
+    const izinKebun = new Set(kebunIds);
+    const afdIzin = new Set(master.afdelings.filter((a) => izinKebun.has(a.kebunId)).map((a) => a.id));
+    return semua.filter((b) => afdIzin.has(b.afdelingId));
+  }
+
+  // 4) Tanpa info scope (cache pra-login publik / cache lama): pakai binding sesi.
+  if (!sesi) return semua; // pra-login peta tidak dirender — aman
+  return saringDariSesi(semua, master, sesi);
 }
 
 // ---------- Status kartu ----------
@@ -257,7 +342,7 @@ export function generateFotoCanvas(judul: string, sub: string): string {
   ctx.fillRect(0, H - 74, W, 74);
   ctx.fillStyle = "#ffffff";
   ctx.font = "bold 19px Arial";
-  ctx.fillText("RUMAHLAYAK  •  FOTO AUDIT TERGEOTAG", 20, H - 46);
+  ctx.fillText("MYHOME  •  FOTO AUDIT TERGEOTAG", 20, H - 46);
   ctx.fillStyle = "#d4af37";
   ctx.font = "14px Arial";
   ctx.fillText(`${judul}  |  ${sub}`, 20, H - 20);
@@ -329,10 +414,10 @@ export async function exportXlsx(rows: PapanRow[], inspections: Inspection[], fi
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(usr), "Pengguna");
 
-  XLSX.writeFile(wb, `RumahLayak_Kamishibai_Nov2026.xlsx`);
+  XLSX.writeFile(wb, `MyHome_Kamishibai_Nov2026.xlsx`);
 }
 
-export function exportJson(payload: unknown, filename = "RumahLayak_data_Nov2026.json") {
+export function exportJson(payload: unknown, filename = "MyHome_data_Nov2026.json") {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

@@ -5,7 +5,7 @@ import "leaflet/dist/leaflet.css";
 import { CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import { useStore, namaAfdeling } from "@/lib/store";
 import { useInspeksi, useTemuan } from "@/lib/queries";
-import { fmtTanggal } from "@/lib/utils-rl";
+import { barakSesuaiBinding, fmtTanggal } from "@/lib/utils-rl";
 import { lokasiSaatIni } from "@/lib/perangkat";
 import { Button } from "@/components/ui/button";
 import { Loader2, LocateFixed } from "lucide-react";
@@ -77,8 +77,9 @@ export function PetaMobileKlien() {
   const { data: findings = [] } = useTemuan(true);
   const auditor = session?.role === "AUDITOR";
 
-  // Hanya perumahan yang punya koordinat yang bisa digambar di peta
-  const baraks = (master?.baraks ?? []).filter(
+  // HANYA perumahan yang punya koordinat DAN berada dalam binding kebun user
+  // yang bisa digambar di peta (barakSesuaiBinding = penjaga scope di klien)
+  const baraks = barakSesuaiBinding(master, session).filter(
     (b): b is NonNullable<typeof b> & { koordinat: { lat: number; lng: number } } => b.koordinat !== null,
   );
   const pusat = baraks.length ? [baraks[0].koordinat.lat, baraks[0].koordinat.lng] : [-0.052, 109.322];

@@ -4,15 +4,16 @@ import "leaflet/dist/leaflet.css";
 import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import { useStore, namaAfdeling } from "@/lib/store";
 import { useInspeksi, useTemuan } from "@/lib/queries";
-import { fmtTanggal } from "@/lib/utils-rl";
+import { barakSesuaiBinding, fmtTanggal } from "@/lib/utils-rl";
 
 export function PetaKlien({ filterAfdeling, kebunAktif }: { filterAfdeling: string; kebunAktif: string | null }) {
-  const { master } = useStore();
+  const { master, session } = useStore();
   const { data: inspections = [] } = useInspeksi(true);
   const { data: findings = [] } = useTemuan(true);
 
   const afdIds = new Set((master?.afdelings ?? []).filter((a) => !kebunAktif || a.kebunId === kebunAktif).map((a) => a.id));
-  const dataBarak = (master?.baraks ?? [])
+  // HANYA perumahan dalam binding user (kebun terikat) — penjaga scope di klien
+  const dataBarak = barakSesuaiBinding(master, session)
     .filter((b) => afdIds.has(b.afdelingId) && (filterAfdeling === "SEMUA" || b.afdelingId === filterAfdeling))
     .map((b) => {
       const audits = inspections.filter((i) => i.barakId === b.id && i.results.some((r) => r.status !== null)).sort((a, z) => z.tanggal.localeCompare(a.tanggal));

@@ -2,7 +2,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./api";
 import { bacaAntrean, bacaSnapshot, hapusSnapshot, segarkanAkunOfflineDiam, sesiFallback, simpanSnapshot } from "./offline";
-import { bacaMasterCache, cacheKeMasterData, simpanMasterCache } from "./master-cache";
+import { bacaMasterCacheMilik, cacheKeMasterData, simpanMasterCache } from "./master-cache";
 import { useStore } from "./store";
 import type { AksiLog, Finding, Inspection, MasterData, SessionUser } from "./types";
 
@@ -53,8 +53,9 @@ export function useMaster(enabled = true) {
       try {
         const data = await api.get<MasterData>("/api/master-data", 8000);
         try {
-          simpanMasterCache(data); // segarkan cache offline perangkat (best-effort)
-          simpanSnapshot("master", data); // snapshot versi penuh (termasuk users)
+          const pemilik = useStore.getState().session?.id ?? null;
+          simpanMasterCache(data, "(server bawaan)", pemilik); // segarkan cache offline perangkat (best-effort, milik user ini)
+          simpanSnapshot("master", { userId: pemilik, data }); // snapshot versi penuh (termasuk users), dicatat pemiliknya
         } catch {
           /* kuota penuh — cache lama tetap dipakai */
         }
@@ -63,10 +64,13 @@ export function useMaster(enabled = true) {
       } catch (e) {
         // Jaringan putus / server tidak menjawab / server error → pakai snapshot atau cache master perangkat,
         // sehingga aplikasi tetap terbuka & bisa dipakai tanpa internet.
+        // Cache/snapshot HANYA dipakai bila pemiliknya user yang sedang login —
+        // data master milik user lain (binding kebun berbeda) tidak boleh tampil.
         if (bisaCadangan(e)) {
-          const snap = bacaSnapshot<MasterData>("master");
-          if (snap?.estates) return snap;
-          const cache = bacaMasterCache();
+          const pemilik = useStore.getState().session?.id ?? null;
+          const snap = bacaSnapshot<{ userId: string | null; data: MasterData }>("master");
+          if (snap?.data?.estates && (snap.userId ?? null) === (pemilik ?? null)) return snap.data;
+          const cache = bacaMasterCacheMilik(pemilik);
           if (cache) return cacheKeMasterData(cache);
         }
         throw e;

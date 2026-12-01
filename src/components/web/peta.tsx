@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useStore, namaAfdeling } from "@/lib/store";
-import { fmtKoor, fmtTanggal } from "@/lib/utils-rl";
+import { fmtKoor, fmtTanggal, barakSesuaiBinding } from "@/lib/utils-rl";
 import { ChipStatus, LevelBadge } from "@/components/rl-bits";
 import { useInspeksi, useTemuan } from "@/lib/queries";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -23,11 +23,22 @@ export function WebPeta() {
   const { data: inspections = [] } = useInspeksi(true);
   const { data: findings = [] } = useTemuan(true);
   const [afdeling, setAfdeling] = useState("SEMUA");
+  const [kebunPilih, setKebunPilih] = useState("SEMUA");
   const admin = session?.role === "ADMIN";
-  const kebunAktif = admin ? (rekapKebunId ?? master?.kebuns[0]?.id ?? null) : (master?.scopeKebunId ?? master?.kebuns[0]?.id ?? null);
+  // Peta HANYA menampilkan perumahan dalam kebun yang terikat pada user:
+  //  • ADMIN corporate → bebas memilih kebun mana pun (selector).
+  //  • AUDITOR/AUDITEE → pilihan kebun dibatasi kebun binding-nya saja
+  //    (master sudah dikirim server sesuai binding); default SEMUA kebun
+  //    miliknya. barakSesuaiBinding menjaga agar cache offline milik user
+  //    lain tidak pernah bocor ke peta.
+  const kebunAktif = admin
+    ? (rekapKebunId ?? master?.kebuns[0]?.id ?? null)
+    : (kebunPilih === "SEMUA" ? null : kebunPilih);
+  const barakScope = barakSesuaiBinding(master, session);
+  const banyakKebun = (master?.kebuns.length ?? 0) > 1;
 
   const afdList = (master?.afdelings ?? []).filter((a) => !kebunAktif || a.kebunId === kebunAktif);
-  const list = (master?.baraks ?? []).filter((b) => afdList.some((a) => a.id === b.afdelingId)).filter((b) => afdeling === "SEMUA" || b.afdelingId === afdeling);
+  const list = barakScope.filter((b) => afdList.some((a) => a.id === b.afdelingId)).filter((b) => afdeling === "SEMUA" || b.afdelingId === afdeling);
 
   const info = (bid: string) => {
     const last = inspections.filter((i) => i.barakId === bid && i.results.some((r) => r.status !== null)).sort((a, z) => z.tanggal.localeCompare(a.tanggal))[0];
@@ -42,12 +53,19 @@ export function WebPeta() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4 shadow-sm">
-        {admin && (
+        {(admin || banyakKebun) && (
           <div className="min-w-[200px]">
             <p className="mb-1 text-[10px] font-bold uppercase text-slate-400">Kebun</p>
-            <Select value={kebunAktif ?? ""} onValueChange={setRekapKebun}>
+            <Select
+              value={admin ? (kebunAktif ?? "") : kebunPilih}
+              onValueChange={(v) => {
+                if (admin) setRekapKebun(v); else setKebunPilih(v);
+                setAfdeling("SEMUA"); // ganti kebun → reset filter afdeling
+              }}
+            >
               <SelectTrigger className="h-9 text-[12px]"><SelectValue /></SelectTrigger>
               <SelectContent>
+                {!admin && <SelectItem value="SEMUA">Semua Kebun Saya</SelectItem>}
                 {(master?.kebuns ?? []).map((k) => <SelectItem key={k.id} value={k.id}>{k.nama}</SelectItem>)}
               </SelectContent>
             </Select>

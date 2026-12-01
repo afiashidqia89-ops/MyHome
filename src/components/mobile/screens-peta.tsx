@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import { useStore } from "@/lib/store";
 import { useInspeksi, useTemuan } from "@/lib/queries";
-import { fmtKoor, fmtTanggal, ringkasBinding } from "@/lib/utils-rl";
+import { barakSesuaiBinding, fmtKoor, fmtTanggal, ringkasBinding } from "@/lib/utils-rl";
 import { ScreenHeader } from "@/components/mobile/frame";
 import { ChipStatus, LevelBadge } from "@/components/rl-bits";
 import { MapPin } from "lucide-react";
@@ -26,6 +26,10 @@ export function PetaBlokScreen() {
   const { data: findings = [] } = useTemuan(true);
   if (!session) return null;
   const auditor = session.role === "AUDITOR";
+  // HANYA perumahan dalam kebun yang terikat pada user (binding) — peta & daftar
+  // titik tidak boleh menampilkan perumahan milik kebun lain.
+  const barakList = barakSesuaiBinding(master, session);
+  const afdTerlibat = new Set(barakList.map((b) => b.afdelingId));
 
   const info = (bid: string) => {
     const audits = inspections.filter((i) => i.barakId === bid && i.results.some((r) => r.status !== null)).sort((a, z) => z.tanggal.localeCompare(a.tanggal));
@@ -52,9 +56,9 @@ export function PetaBlokScreen() {
         </div>
 
         <div className="px-3 pb-4">
-          <p className="mb-2 text-[12px] font-semibold text-slate-500">DAFTAR TITIK ({master?.baraks.length ?? 0} PERUMAHAN — {master?.afdelings.length ?? 0} AFDELING)</p>
+          <p className="mb-2 text-[12px] font-semibold text-slate-500">DAFTAR TITIK ({barakList.length} PERUMAHAN — {afdTerlibat.size} AFDELING)</p>
           <div className="space-y-2">
-            {(master?.baraks ?? []).map((b) => {
+            {barakList.map((b) => {
               const i = info(b.id);
               return (
                 <div key={b.id} className="rounded-xl border border-slate-200 bg-white p-2.5">

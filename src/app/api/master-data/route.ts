@@ -35,6 +35,12 @@ export async function GET() {
   return Response.json({
     scopeKebunId: scope.semua ? null : [...scope.kebunIds][0] ?? null,
     scopeBinding: scope.semua ? null : [...scope.barakIds].length,
+    // Scope binding LENGKAP untuk penjaga di sisi klien (peta & daftar titik):
+    // klien memfilter ulang perumahan agar PASTI hanya perumahan dalam kebun
+    // yang terikat pada user — termasuk saat master berasal dari cache offline.
+    scopeSemua: scope.semua,
+    scopeKebunIds: scope.semua ? [] : [...scope.kebunIds],
+    scopeBarakIds: scope.semua ? [] : [...scope.barakIds],
     periodeAktif: `${["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"][new Date().getMonth()]} ${new Date().getFullYear()}`,
     estates: estates.map((e) => ({ id: e.id, nama: e.nama, koordinat: koordinatKeluar(e.lat, e.lng) })),
     kebuns: kebunsRaw.map((k) => ({ id: k.id, estateId: k.estateId, nama: k.nama, koordinat: koordinatKeluar(k.lat, k.lng) })),
