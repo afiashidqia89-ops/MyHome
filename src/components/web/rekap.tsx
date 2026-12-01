@@ -1,6 +1,6 @@
 "use client";
 // ============================================================
-// RumahLayak — Papan Rekap Kamishibai (portal web)
+// MyHome — Papan Rekap Kamishibai (portal web)
 // Fitur:
 //  • Paginasi maksimal 10 baris per lembar + tombol lembaran lanjut
 //  • ADMIN: hapus pemeriksaan — centang beberapa baris sekaligus
@@ -75,7 +75,7 @@ export function WebRekap() {
     try {
       await unduhExport(
         "/api/export/xlsx",
-        `RumahLayak_Kamishibai_${new Date().toISOString().slice(0, 10)}.xlsx`,
+        `MyHome_Kamishibai_${new Date().toISOString().slice(0, 10)}.xlsx`,
       );
       toast.success("Rekap Kamishibai diunduh sebagai XLSX (4 sheet, dibangun di server)");
     } catch (e) {

@@ -1,6 +1,6 @@
 "use client";
 // ============================================================
-// RumahLayak — Menu PENGATURAN (portal web)
+// MyHome — Menu PENGATURAN (portal web)
 // Profil & binding akun, ganti kata sandi sendiri, info aplikasi,
 // segarkan data server, dan keluar sesi.
 // ============================================================
@@ -136,7 +136,7 @@ export function WebPengaturan() {
           </div>
         </div>
         <div className="mt-3 grid gap-x-6 gap-y-2 text-[12px] sm:grid-cols-2">
-          <BarisInfo label="Aplikasi" nilai="RumahLayak — Kamishibai Digital v1" />
+          <BarisInfo label="Aplikasi" nilai="MyHome — Kamishibai Digital v1" />
           <BarisInfo label="Periode Aktif" nilai={master?.periodeAktif ?? "-"} />
           <BarisInfo label="Server" nilai="Next.js + PostgreSQL (Neon) + Vercel" />
           <div className="flex items-center gap-2">
