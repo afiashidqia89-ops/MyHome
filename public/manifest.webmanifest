@@ -1,6 +1,6 @@
 {
-  "name": "RumahLayak",
-  "short_name": "RumahLayak",
+  "name": "MyHome",
+  "short_name": "MyHome",
   "description": "Sistem Pemeriksaan Kelayakan Perumahan & Fasilitas Karyawan",
   "id": "/",
   "start_url": "/",
