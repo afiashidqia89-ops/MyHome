@@ -9,8 +9,9 @@
 #   - public/icon-512.png    ikon web/PWA (sudut membulat)
 #   - public/icon-192.png    idem
 #   - www/icon-192.png       ikon shell APK (salinan 192)
-#   - public/login-cover.webp  sampul login portal web
-#                                (ilustrasi perumahan asri)
+#
+# Sampul login (public/login-cover.svg) adalah file SVG statis yang
+# di-commit langsung di repo — bukan hasil render script ini.
 #
 # Sekaligus menerapkan rename "RumahLayak" -> "MyHome" pada semua
 # string yang tampil ke pengguna (UI, judul, metadata, config, docs).
@@ -18,7 +19,6 @@
 #
 # Jalankan: python3 scripts/apk/gambar-aset.py   (butuh Pillow >= 10)
 # ============================================================
-import math
 import pathlib
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageColor
 
@@ -154,134 +154,6 @@ def font_wordmark(ukuran):
         return ImageFont.load_default()
 
 
-# ---------------- sampul login: ilustrasi perumahan asri ----------------
-
-def gambar_sampul(W, H):
-    im = Image.new("RGB", (W, H))
-    d = ImageDraw.Draw(im)
-
-    # --- langit pagi ---
-    for y in range(H):
-        t = y / (H - 1)
-        if t < 0.30:
-            k = t / 0.30
-            c = tuple(int(a + (b - a) * k) for a, b in zip((124, 186, 227), (168, 214, 238)))
-        elif t < 0.62:
-            k = (t - 0.30) / 0.32
-            c = tuple(int(a + (b - a) * k) for a, b in zip((168, 214, 238), (252, 240, 213)))
-        else:
-            k = (t - 0.62) / 0.38
-            c = tuple(int(a + (b - a) * k) for a, b in zip((252, 240, 213), (250, 233, 195)))
-        d.line([(0, y), (W, y)], fill=c)
-
-    # --- matahari + halo ---
-    sx, sy, sr = W * 0.74, H * 0.16, W * 0.10
-    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    for i in range(40, 0, -1):
-        r = sr * i / 20
-        a = int(90 * (1 - i / 40) ** 2)
-        gd.ellipse([sx - r, sy - r, sx + r, sy + r], fill=(255, 244, 205, min(a, 120)))
-    glow = glow.filter(ImageFilter.GaussianBlur(W * 0.02))
-    im = Image.alpha_composite(im.convert("RGBA"), glow).convert("RGB")
-    d = ImageDraw.Draw(im)
-    d.ellipse([sx - sr * 0.42, sy - sr * 0.42, sx + sr * 0.42, sy + sr * 0.42], fill=(255, 247, 214))
-
-    # --- awan lembut ---
-    awan = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ad = ImageDraw.Draw(awan)
-    for cx, cy, skala, a in [(0.18, 0.14, 1.0, 200), (0.44, 0.24, 0.7, 170), (0.86, 0.34, 0.8, 160)]:
-        rx, ry = W * 0.11 * skala, H * 0.018 * skala
-        ad.ellipse([W * cx - rx * 1.6, H * cy - ry, W * cx + rx * 1.6, H * cy + ry], fill=(255, 255, 255, a))
-        ad.ellipse([W * cx - rx * 0.8, H * cy - ry * 2.1, W * cx + rx * 0.8, H * cy + ry * 0.6], fill=(255, 255, 255, a))
-    awan = awan.filter(ImageFilter.GaussianBlur(W * 0.008))
-    im = Image.alpha_composite(im.convert("RGBA"), awan).convert("RGB")
-    d = ImageDraw.Draw(im)
-
-    # --- pepohonan jauh (garis cakrawala) ---
-    jarak = int(H * 0.60)
-    d.rectangle([0, jarak - H * 0.012, W, jarak + H * 0.02], fill=(88, 134, 101))
-    for x in range(-20, W + 40, 34):
-        r = H * 0.018
-        d.ellipse([x - r, jarak - r * 1.6, x + r, jarak + r * 0.4], fill=(88, 134, 101))
-
-    # --- palem siluet di belakang rumah ---
-    def palem(px, py, tinggi, warna, skala=1.0):
-        ujung = (px + W * 0.012 * skala, py - tinggi)
-        batang = kurva_bezier((px, py), (px - W * 0.02 * skala, py - tinggi * 0.55), ujung, 30)
-        garis_dengan_ujung_bulat(d, batang, warna, max(3, int(W * 0.008 * skala)))
-        for sudut, panjang in [(-165, 1.0), (-135, 1.1), (-100, 1.05), (-70, 1.0), (-40, 0.9), (-15, 0.8)]:
-            akhir = (
-                ujung[0] + math.cos(math.radians(sudut)) * W * 0.075 * panjang * skala,
-                ujung[1] + math.sin(math.radians(sudut)) * W * 0.055 * panjang * skala,
-            )
-            kendali = (
-                ujung[0] + math.cos(math.radians(sudut)) * W * 0.045 * skala,
-                ujung[1] + math.sin(math.radians(sudut)) * W * 0.030 * skala - W * 0.012,
-            )
-            garis_dengan_ujung_bulat(d, kurva_bezier(ujung, kendali, akhir, 24), warna, max(2, int(W * 0.007 * skala)))
-
-    palem(W * 0.10, H * 0.635, H * 0.24, (38, 92, 62))
-    palem(W * 0.885, H * 0.645, H * 0.20, (38, 92, 62))
-    palem(W * 0.30, H * 0.62, H * 0.16, (46, 104, 70), 0.8)
-    palem(W * 0.70, H * 0.625, H * 0.17, (46, 104, 70), 0.8)
-
-    # --- deretan rumah (terakota, dinding krem) ---
-    def rumah(x, y, lebar, tinggi_dinding, warna_dinding, warna_atap):
-        tinggi_atap = lebar * 0.30
-        d.polygon([
-            (x - lebar * 0.06, y),
-            (x + lebar * 0.50, y - tinggi_atap),
-            (x + lebar * 1.06, y),
-        ], fill=warna_atap)
-        d.polygon([
-            (x + lebar * 0.44, y - tinggi_atap * 0.86),
-            (x + lebar * 0.50, y - tinggi_atap),
-            (x + lebar * 0.56, y - tinggi_atap * 0.86),
-        ], fill=(255, 244, 214))
-        d.rectangle([x, y, x + lebar, y + tinggi_dinding], fill=warna_dinding)
-        d.rectangle([x, y + tinggi_dinding - H * 0.004, x + lebar, y + tinggi_dinding],
-                    fill=tuple(int(c * 0.92) for c in warna_dinding))
-        pw, ph = lebar * 0.14, tinggi_dinding * 0.52
-        d.rounded_rectangle([x + lebar * 0.43, y + tinggi_dinding - ph, x + lebar * 0.43 + pw, y + tinggi_dinding],
-                            radius=lebar * 0.03, fill=(94, 70, 52))
-        ww, wh = lebar * 0.13, tinggi_dinding * 0.30
-        for wx in (x + lebar * 0.12, x + lebar * 0.72):
-            d.rectangle([wx, y + tinggi_dinding * 0.24, wx + ww, y + tinggi_dinding * 0.24 + wh], fill=(255, 222, 130))
-            d.rectangle([wx, y + tinggi_dinding * 0.24, wx + ww, y + tinggi_dinding * 0.24 + wh],
-                        outline=(255, 255, 255), width=max(1, int(W * 0.004)))
-            d.line([(wx + ww / 2, y + tinggi_dinding * 0.24), (wx + ww / 2, y + tinggi_dinding * 0.24 + wh)],
-                   fill=(255, 255, 255), width=max(1, int(W * 0.003)))
-
-    dasar = H * 0.735
-    tinggi_dinding = H * 0.075
-    rumah(W * 0.035, dasar - tinggi_dinding, W * 0.30, tinggi_dinding, (245, 235, 220), (201, 111, 74))
-    rumah(W * 0.375, dasar - tinggi_dinding - H * 0.006, W * 0.28, tinggi_dinding, (238, 226, 205), (184, 92, 59))
-    rumah(W * 0.685, dasar - tinggi_dinding, W * 0.285, tinggi_dinding, (247, 239, 226), (209, 122, 82))
-
-    # --- halaman berlapis ---
-    d.ellipse([W * -0.2, dasar - H * 0.012, W * 1.2, dasar + H * 0.16], fill=(127, 191, 106))
-    d.ellipse([W * -0.3, dasar + H * 0.05, W * 1.3, dasar + H * 0.34], fill=(95, 168, 79))
-    d.rectangle([0, dasar + H * 0.22, W, H], fill=(76, 148, 64))
-
-    # --- jalan setapak ---
-    d.polygon([(W * 0.46, H), (W * 0.54, H), (W * 0.585, dasar + H * 0.045), (W * 0.415, dasar + H * 0.045)],
-              fill=(226, 220, 205))
-    d.polygon([(W * 0.478, H), (W * 0.522, H), (W * 0.545, dasar + H * 0.045), (W * 0.455, dasar + H * 0.045)],
-              fill=(238, 233, 220))
-
-    # --- semak & bunga ---
-    for x, y, s, c in [(0.12, 0.855, 1.0, (63, 143, 61)), (0.30, 0.885, 0.8, (56, 132, 55)),
-                       (0.86, 0.85, 0.9, (63, 143, 61)), (0.68, 0.9, 0.7, (56, 132, 55))]:
-        r = W * 0.05 * s
-        d.ellipse([W * x - r, H * y - r * 0.7, W * x + r, H * y + r * 0.7], fill=c)
-        for bx, by in [(0.3, 0.3), (0.7, 0.5), (0.45, 0.75)]:
-            rr = W * 0.006
-            d.ellipse([W * x + r * (bx - 0.5) * 1.4 - rr, H * y + r * (by - 0.5) - rr,
-                       W * x + r * (bx - 0.5) * 1.4 + rr, H * y + r * (by - 0.5) + rr], fill=(231, 106, 106))
-    return im
-
-
 # ---------------- tulis semua aset ----------------
 
 def tulis_aset():
@@ -296,7 +168,7 @@ def tulis_aset():
     i192q.save(AKAR / "public/icon-192.png", optimize=True)
     i192q.save(AKAR / "www/icon-192.png", optimize=True)
 
-    # splash 2732: latar flat + glow halus + ikon bulat + wordmark
+    # splash
     S = 2732
     splash = Image.new("RGB", (S, S), HIJAU_TENGAH)
     glow_radial(splash, (S / 2, S / 2), S * 0.20, HIJAU_GLOW, kekuatan=0.16, langkah=60)
@@ -309,13 +181,9 @@ def tulis_aset():
     d.text(((S - tb[2] + tb[0]) / 2, (S + 520) / 2 - 60 + 64), teks, font=f, fill=EMAS_CERAH)
     splash.quantize(colors=64, method=Image.MEDIANCUT, dither=Image.NONE).save(AKAR / "assets/splash.png", optimize=True)
 
-    # sampul login (ilustrasi perumahan asri) — WebP agar ringan
-    sampul = gambar_sampul(720, 960)
-    sampul.save(AKAR / "public/login-cover.webp", quality=85, method=6)
-
     print("Aset selesai:")
     for p in ["assets/icon.png", "assets/splash.png", "public/icon-512.png",
-              "public/icon-192.png", "www/icon-192.png", "public/login-cover.webp"]:
+              "public/icon-192.png", "www/icon-192.png"]:
         f = AKAR / p
         print(f"  {p}: {f.stat().st_size // 1024} KB")
 
@@ -364,7 +232,7 @@ RENAME = [
         </div>""",
      """        {/* ---- PANEL SAMPUL (desktop): gambar perumahan asri ---- */}
         <div className="relative hidden lg:block">
-          <img src="/login-cover.webp" alt="Perumahan &amp; fasilitas karyawan yang asri" className="absolute inset-0 h-full w-full object-cover" />
+          <img src="/login-cover.svg" alt="Perumahan &amp; fasilitas karyawan yang asri" className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/25" />
           <div className="absolute left-6 top-6 flex items-center gap-3 rounded-2xl bg-black/35 px-4 py-3 text-white ring-1 ring-white/20 backdrop-blur-sm">
             <LogoMark size={44} />
