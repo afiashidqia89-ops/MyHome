@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 // ============================================================
-// RumahLayak (MyHome) — Konfigurasi APK Android (Capacitor 8)
+// MyHome — Konfigurasi APK Android (Capacitor 8)
 // Model OFFLINE-FIRST: WebView memuat aplikasi dari BUNDLE LOKAL
 // di dalam APK (folder www/ hasil `npm run build:www`), jadi APK
 // selalu bisa dibuka tanpa internet.
@@ -19,7 +19,7 @@ const config: CapacitorConfig = {
   // Nama launcher (di bawah ikon APK): variabel repo GitHub APP_NAME
   // (Settings → Secrets and variables → Actions → Variables) → bila kosong,
   // pakai nilai di bawah. Ganti nilai di bawah untuk mengubah permanen.
-  appName: process.env.APP_NAME || "RumahLayak",
+  appName: process.env.APP_NAME || "MyHome",
   // Folder web statis bawaan — DIISI oleh `npm run build:www`
   // (export Next.js + API routes dihapus) sebelum `npx cap sync android`.
   webDir: "www",
