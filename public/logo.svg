@@ -1,13 +1,43 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Logo RumahLayak: rumah emas + pohon kanopi di atas hijau sawit.
-     Motif sama dengan assets/icon.png (ikon launcher APK). -->
+<!-- Logo MyHome: rumah emas di atas hijau emerald dengan cincin emas.
+     Motif sama dengan assets/icon.png (ikon launcher APK) dan ikon web
+     (public/icon-192.png, public/icon-512.png). -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#14532D"/>
-  <!-- Pohon (kiri) -->
-  <line x1="143" y1="294" x2="143" y2="382" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
-  <circle cx="143" cy="249" r="39" fill="#4ADE80"/>
-  <!-- Rumah (kanan) -->
-  <rect x="198" y="260" width="142" height="122" fill="#D4AF37"/>
-  <polygon points="180,261 269,195 358,261" fill="#E5C760"/>
-  <rect x="254" y="320" width="30" height="62" rx="5" fill="#FFFFFF"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1E7A44"/>
+      <stop offset="0.55" stop-color="#14532D"/>
+      <stop offset="1" stop-color="#0B351C"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.44" r="0.6">
+      <stop offset="0" stop-color="#2E9B5A" stop-opacity="0.9"/>
+      <stop offset="0.6" stop-color="#256F41" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#256F41" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3DD96"/>
+      <stop offset="1" stop-color="#D4AF37"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F6E3A8"/>
+      <stop offset="1" stop-color="#DDB545"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <circle cx="256" cy="238" r="185" fill="url(#glow)"/>
+  <circle cx="256" cy="256" r="152" fill="none" stroke="#E5C760" stroke-width="6" opacity="0.85"/>
+  <rect x="304" y="178" width="20" height="44" rx="5" fill="url(#gold)"/>
+  <path d="M162 252 L256 164 L350 252" fill="none" stroke="url(#roof)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="184" y="250" width="144" height="98" rx="9" fill="#F7FBF8"/>
+  <rect x="184" y="250" width="144" height="98" rx="9" fill="none" stroke="#D4AF37" stroke-width="3"/>
+  <rect x="203" y="268" width="35" height="31" rx="5" fill="#1F7A41"/>
+  <rect x="274" y="268" width="35" height="31" rx="5" fill="#1F7A41"/>
+  <rect x="241" y="292" width="30" height="56" rx="7" fill="url(#gold)"/>
+  <g stroke="url(#gold)" stroke-width="9" stroke-linecap="round" fill="none">
+    <path d="M391 348 L391 240"/>
+    <path d="M391 348 C362 312 362 276 391 240"/>
+    <path d="M391 348 C420 312 420 276 391 240"/>
+    <path d="M391 348 C370 322 356 302 358 268"/>
+    <path d="M391 348 C412 322 426 302 424 268"/>
+  </g>
 </svg>
