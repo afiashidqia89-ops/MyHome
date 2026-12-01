@@ -141,7 +141,7 @@ export function WebMaster() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "Template_Data_Master_RumahLayak.xlsx";
+    a.download = "Template_Data_Master_MyHome.xlsx";
     document.body.appendChild(a);
     a.click();
     a.remove();
