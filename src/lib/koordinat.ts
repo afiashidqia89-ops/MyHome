@@ -1,5 +1,5 @@
 // ============================================================
-// RumahLayak — Koordinat OPSIONAL data master
+// MyHome — Koordinat OPSIONAL data master
 // Estate, Kebun, Afdeling & Perumahan memakai aturan yang sama:
 //   • lat & lng keduanya kosong  → disimpan NULL (tidak ada koordinat bawaan)
 //   • lat & lng keduanya terisi  → harus angka dalam rentang valid

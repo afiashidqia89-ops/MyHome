@@ -1,5 +1,5 @@
 // ============================================================
-// RumahLayak — Konfigurasi alamat server (dipisah dari api.ts
+// MyHome — Konfigurasi alamat server (dipisah dari api.ts
 // agar bisa dipakai lapisan offline tanpa impor melingkar)
 //
 // Prioritas alamat API:
