@@ -1,5 +1,5 @@
 # ============================================================
-# RumahLayak (MyHome) — Build APK Android OTOMATIS (OFFLINE-FIRST)
+# MyHome (MyHome) — Build APK Android OTOMATIS (OFFLINE-FIRST)
 # Dipicu: tombol "Run workflow" (manual) atau push ke main yang
 # menyentuh kode aplikasi.
 #
@@ -15,7 +15,7 @@
 # OPSIONAL (variabel repo, Settings → Secrets and variables → Actions
 # → tab Variables → New repository variable):
 #   Nama  : APP_NAME
-#   Nilai : nama di bawah ikon + nama file APK (bila kosong: RumahLayak)
+#   Nilai : nama di bawah ikon + nama file APK (bila kosong: MyHome)
 #   Nama  : APP_SERVER_URL  (opsional, alamat server bawaan yang ditanam
 #   di APK; pengguna tetap bisa menggantinya lewat menu Set IP)
 # ============================================================
@@ -51,8 +51,8 @@ jobs:
     timeout-minutes: 30
     env:
       # Variabel repo APP_NAME (opsional) → nama di bawah ikon Android,
-      # nama file APK, dan judul Release. Bila kosong: RumahLayak.
-      APP_NAME: ${{ vars.APP_NAME || 'RumahLayak' }}
+      # nama file APK, dan judul Release. Bila kosong: MyHome.
+      APP_NAME: ${{ vars.APP_NAME || 'MyHome' }}
       # Alamat server bawaan yang ditanam ke bundle (opsional — pengguna
       # tetap bisa mengganti lewat menu Set IP di dalam aplikasi).
       NEXT_PUBLIC_DEFAULT_SERVER: ${{ vars.APP_SERVER_URL }}
@@ -137,7 +137,7 @@ jobs:
       - name: Unggah artefak APK
         uses: actions/upload-artifact@v4
         with:
-          name: RumahLayak-debug-apk
+          name: MyHome-apk
           path: "*-debug.apk"
           if-no-files-found: error
           retention-days: 30
