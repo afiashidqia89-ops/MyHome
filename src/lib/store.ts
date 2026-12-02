@@ -14,7 +14,6 @@ interface StoreState {
   activeItemId: string | null;
   activeFindingId: string | null;
   inspectPreselect: { afdelingId: string; barakId: string } | null;
-  guidelineTab: "jalur" | "level" | "langkah";
   rekapKebunId: string | null;
 
   // Sesi & master data (dari server)
@@ -39,7 +38,6 @@ interface StoreState {
   setActiveItem: (id: string | null) => void;
   setActiveFinding: (id: string | null) => void;
   setInspectPreselect: (p: { afdelingId: string; barakId: string } | null) => void;
-  setGuidelineTab: (t: "jalur" | "level" | "langkah") => void;
   setRekapKebun: (id: string | null) => void;
 
   setSession: (s: SessionUser | null) => void;
@@ -74,7 +72,6 @@ export const useStore = create<StoreState>()((set) => ({
   activeItemId: null,
   activeFindingId: null,
   inspectPreselect: null,
-  guidelineTab: "jalur",
   rekapKebunId: null,
 
   session: null,
@@ -88,7 +85,6 @@ export const useStore = create<StoreState>()((set) => ({
   setActiveItem: (id) => set({ activeItemId: id }),
   setActiveFinding: (id) => set({ activeFindingId: id }),
   setInspectPreselect: (p) => set({ inspectPreselect: p }),
-  setGuidelineTab: (t) => set({ guidelineTab: t }),
   setRekapKebun: (id) => set({ rekapKebunId: id }),
 
   setSession: (s) => set({ session: s }),

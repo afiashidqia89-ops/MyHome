@@ -13,9 +13,9 @@ export type MobileScreen =
   | "inspect-item"
   | "findings"
   | "finding-detail"
+  | "followup"
   | "history"
   | "data"
-  | "guideline"
   | "profile";
 
 export type WebPage = "dashboard" | "detail" | "rekap" | "peta" | "master" | "users" | "pengaturan";

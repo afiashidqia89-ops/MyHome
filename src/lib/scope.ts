@@ -1,5 +1,5 @@
 // ============================================================
-// RumahLayak — Resolusi scope data per pengguna (server)
+// MyHome — Resolusi scope data per pengguna (server)
 // User bisa diberi LEBIH DARI SATU binding (estate / kebun /
 // afdeling / perumahan) via checkbox pendaftaran admin.
 // Hierarki binding:
