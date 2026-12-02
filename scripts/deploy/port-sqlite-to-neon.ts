@@ -1,5 +1,5 @@
 // ============================================================
-// RumahLayak — Porting data: SQLite sandbox -> Neon PostgreSQL
+// MyHome — Porting data: SQLite sandbox -> Neon PostgreSQL
 // Menyalin SELURUH isi db/custom.db (ID dipertahankan) ke database
 // Neon sehingga data di Vercel persis sama dengan pratinjau demo:
 // struktur organisasi, 9 pengguna (+hash sandi), binding multi-level,
