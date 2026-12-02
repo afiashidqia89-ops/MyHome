@@ -57,8 +57,32 @@ function PohonBinding({ master, sel, setSel }: { master: MasterData; sel: SetBin
 
   const cb = (aktif: boolean, sebagian: boolean) => ({ checked: aktif ? true : sebagian ? ("indeterminate" as const) : false });
 
+  // ===== CEKLIS SEMUA (ALL) =====
+  // Seluruh estate tercentang = semua kebun/afdeling/perumahan di bawahnya ikut terikat
+  // (resolusi scope server top-down: estate -> kebun -> afdeling -> barak).
+  const semuaEstate = master.estates.length > 0 && master.estates.every((e) => sel.e.has(e.id));
+  const jumlahPilihan = sel.e.size + sel.k.size + sel.a.size + sel.b.size;
+  const pilihSemua = () => setSel({ e: new Set(master.estates.map((e) => e.id)), k: new Set(), a: new Set(), b: new Set() });
+  const kosongkanSemua = () => setSel({ e: new Set(), k: new Set(), a: new Set(), b: new Set() });
+
   return (
-    <div className="max-h-64 overflow-y-auto rounded-lg border bg-white p-2 thin-scroll">
+    <div className="rounded-lg border bg-white">
+      <div className="flex items-center gap-2 border-b px-2 py-1.5">
+        <Checkbox
+          id="binding-semua-unit"
+          checked={semuaEstate ? true : jumlahPilihan > 0 ? ("indeterminate" as const) : false}
+          onCheckedChange={() => (semuaEstate ? kosongkanSemua() : pilihSemua())}
+          className="h-3.5 w-3.5"
+        />
+        <label htmlFor="binding-semua-unit" className="cursor-pointer text-[11px] font-bold text-slate-700">
+          Ceklis Semua Unit (ALL)
+        </label>
+        <span className="rounded bg-forest-soft px-1.5 py-0.5 text-[9.5px] font-bold text-forest">{jumlahPilihan} tercentang</span>
+        <button type="button" onClick={kosongkanSemua} className="ml-auto text-[10px] font-bold text-slate-400 hover:underline">
+          Kosongkan
+        </button>
+      </div>
+      <div className="max-h-64 overflow-y-auto p-2 thin-scroll">
       {master.estates.map((e) => {
         const kebuns = master.kebuns.filter((k) => k.estateId === e.id);
         const anakTerpilih = kebuns.some((k) => sel.k.has(k.id)) || kebuns.some((k) => master.afdelings.some((a) => a.kebunId === k.id && (sel.a.has(a.id) || master.baraks.some((bb) => bb.afdelingId === a.id && sel.b.has(bb.id)))));
@@ -152,6 +176,7 @@ function PohonBinding({ master, sel, setSel }: { master: MasterData; sel: SetBin
         );
       })}
       {master.estates.length === 0 && <p className="p-2 text-[11px] text-slate-400">Belum ada estate pada data master.</p>}
+      </div>
     </div>
   );
 }
