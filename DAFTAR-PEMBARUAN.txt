@@ -1,0 +1,85 @@
+============================================================
+ MyHome — Paket Perbaikan (2026-12-02)
+ Berisi HANYA file yang di-update — salin menimpa (overwrite)
+ ke repositori dengan struktur folder yang sama.
+============================================================
+
+ISI PERBAIKAN
+=============
+1) APK — font diperbesar (+1px semua teks) & tombol/input lebih
+   tinggi agar sentuhan proper (h-9/h-10 -> h-10/h-11/h-12).
+   Termasuk komponen dasar ui/button.tsx & ui/input.tsx.
+2) APK — menu PETA RUMAH kini muncul juga di peran AUDITEE
+   (pantau status perumahan di unit terikatnya; tanpa tombol
+   "Periksa" yang tetap khusus auditor).
+3) APK — menu PANDUAN dihapus (nav bawah auditee, akses cepat
+   beranda, router layar, state guidelineTab, file layarnya).
+4) APK — menu baru "FOLLOW UP": antrean tindak lanjut hasil
+   temuan auditor (ringkasan perlu ditindak / menunggu
+   verifikasi / selesai). Tap temuan -> kirim uraian perbaikan
+   + foto bukti (kamera bawaan) seperti sebelumnya.
+   Data ter-scope otomatis mengikuti unit tempat user
+   terdaftar (binding estate/kebun/afdeling).
+5) WEB — kartu "Hasil Follow Up Temuan Terbaru" di Dashboard
+   (admin/auditor): bukti perbaikan terbaru dari APK lengkap
+   dengan foto, pengirim & status verifikasi. Detail per
+   temuan tetap tersedia di menu Detail Pemeriksaan.
+6) WEB — checklist binding AFD (pohon estate/kebun/afdeling/
+   perumahan) pada pendaftaran user sudah ada sebelumnya di
+   users.tsx — tidak berubah dalam paket ini; teks dashboard
+   auditee diselaraskan ke menu Follow Up.
+7) Merapikan sisa tulisan "RumahLayak" -> "MyHome" (komentar
+   header, contoh deployment & tabel perbandingan peran di
+   halaman Dokumentasi web).
+8) bun.lock diselaraskan: paket @capacitor/app,
+   @capacitor/geolocation, @capacitor/splash-screen kini
+   tercatat di lockfile (diperlukan agar build APK/GitHub
+   Actions tidak gagal saat bun install --frozen-lockfile).
+
+CARA PASANG
+===========
+1) Timpa semua file/folder di dalam paket ini ke root repositori
+   (struktur path identik dengan repo).
+2) HAPUS file: src/components/mobile/screens-data.tsx
+   (layar Panduan — sudah tidak dipakai; bila dibiarkan akan
+   error TypeScript karena state guidelineTab dihapus).
+3) Commit & push — build vercel/vercel.webapp otomatis jalan.
+   Untuk APK: jalankan ulang workflow build APK (www dibangun
+   ulang dari source terbaru).
+
+DAFTAR FILE (34)
+================
+bun.lock
+prisma/schema.prisma
+prisma/seed.ts
+scripts/apk/apply-version.mjs
+scripts/apk/bangun-www.mjs
+scripts/apk/terapkan-izin.mjs
+scripts/buat-ikon-brand.py
+scripts/buat-paket-upload.py
+scripts/deploy/make-postgres-schema.mjs
+scripts/deploy/port-sqlite-to-neon.ts
+scripts/ganti-barak-perumahan.ts
+src/app/page.tsx
+src/components/mobile/frame.tsx
+src/components/mobile/kamera.tsx
+src/components/mobile/peta-mobile-klien.tsx
+src/components/mobile/screens-beranda.tsx
+src/components/mobile/screens-core.tsx
+src/components/mobile/screens-findings.tsx
+src/components/mobile/screens-followup.tsx
+src/components/mobile/screens-inspect.tsx
+src/components/mobile/screens-peta.tsx
+src/components/ui/button.tsx
+src/components/ui/input.tsx
+src/components/web/dashboard.tsx
+src/components/web/detail-inspeksi.tsx
+src/components/web/docs.tsx
+src/components/web/filter-bar.tsx
+src/components/web/foto-galeri.tsx
+src/lib/api.ts
+src/lib/auth.ts
+src/lib/offline.ts
+src/lib/scope.ts
+src/lib/store.ts
+src/lib/types.ts
