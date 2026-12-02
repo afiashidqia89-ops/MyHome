@@ -114,7 +114,7 @@ export async function POST(req: Request) {
   const barakId = body.barakId;
   const picLabel = body.picLabel === "GM" ? "GM" : "EM";
   if (!barakId) return badRequest("Perumahan wajib dipilih");
-  const barak = await db.barak.findUnique({ where: { id: barakId }, include: { afdeling: true } });
+  const barak = await db.barak.findUnique({ where: { id: barakId }, include: { afdeling: { include: { kebun: true } } } });
   if (!barak) return badRequest("Perumahan tidak ditemukan");
   // Binding pengguna: auditor hanya bisa memeriksa perumahan yang terikat dengannya
   const scope = await muatScope(me);
@@ -139,14 +139,19 @@ export async function POST(req: Request) {
   const temuanList = Array.isArray(body.temuan) ? body.temuan : [];
   const jumlahMerah = results.filter((r) => r.status === "M").length;
 
-  // Penugasan PIC auditee: afdeling sama (kolom/binding) -> KTU kebun -> auditee kebun mana pun
+  // Penugasan PIC auditee: unit terkait pada binding user (paling spesifik dulu)
+  // afdeling -> perumahan -> kebun -> estate (cth. ceklis "Semua Unit/ALL") -> kompat akun lama
   const auditee =
     (await db.user.findFirst({ where: { role: "AUDITEE", status: "ACTIVE", afdelingId: barak.afdelingId } }))
     ?? (await db.user.findFirst({
         where: { role: "AUDITEE", status: "ACTIVE", bindings: { some: { afdelingId: barak.afdelingId } } },
       }))
+    ?? (await db.user.findFirst({ where: { role: "AUDITEE", status: "ACTIVE", bindings: { some: { barakId } } } }))
     ?? (await db.user.findFirst({
         where: { role: "AUDITEE", status: "ACTIVE", bindings: { some: { kebunId: barak.afdeling.kebunId } } },
+      }))
+    ?? (await db.user.findFirst({
+        where: { role: "AUDITEE", status: "ACTIVE", bindings: { some: { estateId: barak.afdeling.kebun.estateId } } },
       }))
     ?? (await db.user.findFirst({ where: { role: "AUDITEE", status: "ACTIVE", kebunId: barak.afdeling.kebunId, jabatan: { contains: "KTU" } } }))
     ?? (await db.user.findFirst({ where: { role: "AUDITEE", status: "ACTIVE", kebunId: barak.afdeling.kebunId } }));
