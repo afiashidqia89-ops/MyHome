@@ -4,8 +4,9 @@ import { useStore, namaAfdeling, namaBarak } from "@/lib/store";
 import { fmtTanggalWaktu, ringkasBinding, statDashboard } from "@/lib/utils-rl";
 import { LevelBadge, StatCard, StatusTemuanBadge, SlaInfo } from "@/components/rl-bits";
 import { useAktivitas, useInspeksi, useTemuan } from "@/lib/queries";
-import { AlertTriangle, BadgeCheck, CheckCircle2, ClipboardList, Flag, TrendingUp } from "lucide-react";
+import { AlertTriangle, BadgeCheck, CheckCircle2, ClipboardList, Flag, Hammer, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 const LEVEL_COLORS = ["#84cc16", "#eab308", "#ea580c", "#b91c1c"];
@@ -36,6 +37,17 @@ export function WebDashboard() {
 
   const menungguVerifikasi = findings.filter((f) => f.status === "SUBMITTED");
   const overdue = findings.filter((f) => f.status !== "CLOSED" && new Date(`${f.targetSelesai}T00:00:00+07:00`) < new Date());
+
+  // Hasil follow up terbaru: seluruh bukti tindak lanjut auditee (dari APK),
+  // diurutkan dari pengiriman paling baru — ter-scope binding akun via /api/temuan.
+  const followUpTerbaru = useMemo(
+    () =>
+      findings
+        .flatMap((f) => f.followUps.map((t) => ({ f, t })))
+        .sort((a, b) => b.t.tanggal.localeCompare(a.t.tanggal) || b.t.id.localeCompare(a.t.id))
+        .slice(0, 6),
+    [findings],
+  );
 
   const pieData = stats.byLevel.filter((l) => l.jumlah > 0).map((l, idx) => ({ name: `Level ${l.level}`, value: l.jumlah, fill: LEVEL_COLORS[idx] }));
 
@@ -164,6 +176,43 @@ export function WebDashboard() {
         </div>
       </div>
 
+      <div className="rounded-xl border bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-[13px] font-bold text-slate-800">Hasil Follow Up Temuan Terbaru</h3>
+            <p className="text-[11px] text-slate-500">Bukti perbaikan yang dikirim auditee dari APK Mobile — ter-scope ke unit tempat akun terdaftar</p>
+          </div>
+          <span className="rounded bg-forest-soft px-2 py-1 text-[10.5px] font-bold text-forest">Detail lengkap di menu Detail Pemeriksaan</span>
+        </div>
+        <div className="mt-3 grid gap-2 md:grid-cols-2">
+          {followUpTerbaru.length === 0 && (
+            <p className="text-[12px] italic text-slate-400">Belum ada tindak lanjut dari auditee — hasil follow up dari APK akan muncul di sini.</p>
+          )}
+          {followUpTerbaru.map(({ f, t }) => {
+            const oleh = master?.users.find((u) => u.id === t.olehId);
+            return (
+              <button key={t.id} onClick={() => setWebPage("detail")} className="flex items-start gap-2.5 rounded-lg border border-slate-200 p-2.5 text-left transition hover:border-forest">
+                {t.fotoUrl ? (
+                  <img src={t.fotoUrl} alt={`Bukti ${f.kode}`} className="h-14 w-20 shrink-0 rounded border border-slate-200 object-cover" loading="lazy" />
+                ) : (
+                  <span className="flex h-14 w-20 shrink-0 items-center justify-center rounded border border-dashed border-slate-200 bg-slate-50 text-slate-300"><Hammer className="h-4 w-4" /></span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11.5px] font-bold text-slate-700">{f.kode}</span>
+                    <span className={cn("rounded px-1.5 py-0.5 text-[9.5px] font-bold", t.status === "VERIFIED" ? "bg-green-100 text-green-800" : "bg-sky-100 text-sky-800")}>
+                      {t.status === "VERIFIED" ? "BUKTI DIVERIFIKASI" : "MENUNGGU VERIFIKASI"}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-600">{t.uraian}</p>
+                  <p className="mt-0.5 text-[10px] text-slate-400">{oleh?.nama ?? "Auditee"} • {fmtTanggalWaktu(`${t.tanggal}T10:00:00Z`)} • {namaAfdeling(f.afdelingId)} — {namaBarak(f.barakId)}</p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <p className="text-center text-[10px] text-slate-400">Sumber data: PostgreSQL server (sinkron langsung dari APK auditor/auditee) • {master?.users.length ?? 0} pengguna aktif • sesi: {session?.nama} ({session?.role})</p>
     </div>
   );
@@ -189,7 +238,7 @@ function DashboardAuditee() {
         <p className="text-[12.5px] font-bold text-sky-900">Peran Anda: AUDITEE — PIC perbaikan temuan</p>
         <p className="mt-1 text-[11.5px] leading-relaxed text-sky-800">
           Dashboard ini hanya menampilkan <b>temuan yang ditugaskan kepada Anda</b> ({findings.length} tugas) di {session?.afdelingNama ? `Afdeling ${session.afdelingNama}` : "kebun Anda"}.
-          Kerjakan perbaikan, unggah foto bukti, lalu kirim untuk diverifikasi auditor. Jalur eksekusi & matriks approval tersedia di tab <b>Panduan</b> APK Mobile.
+          Kerjakan perbaikan lewat menu <b>Follow Up</b> di APK Mobile, unggah foto bukti, lalu kirim untuk diverifikasi auditor — hasilnya langsung tampil di portal web.
         </p>
       </div>
 

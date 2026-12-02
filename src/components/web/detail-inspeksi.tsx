@@ -1,6 +1,6 @@
 "use client";
 // ============================================================
-// RumahLayak — Menu DETAIL PEMERIKSAAN (portal web)
+// MyHome — Menu DETAIL PEMERIKSAAN (portal web)
 // Fitur:
 //  • Rincian hasil pemeriksaan per item (27 item, 4 kartu) + foto
 //  • Status perbaikan auditee per temuan (mana yang sudah close)

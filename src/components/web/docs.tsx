@@ -66,12 +66,12 @@ datasource db {
 // Migrasi: bunx prisma db push  → skema identik di Neon.`;
 
 const ENV_TXT = `# .env (Vercel Project Settings → Environment Variables)
-DATABASE_URL="postgresql://user:pass@ep-xxx.ap-southeast-1.aws.neon.tech/rumahlayak?sslmode=require"
+DATABASE_URL="postgresql://user:pass@ep-xxx.ap-southeast-1.aws.neon.tech/myhome?sslmode=require"
 AUTH_SECRET="kunci-acak-min-32-karakter"   # openssl rand -hex 32`;
 
 const DEPLOY_STEPS: { judul: string; isi: string }[] = [
-  { judul: "1. GitHub", isi: "git init && git add -A && git commit -m \"RumahLayak v1 produksi\" && git push ke repo baru. Aktifkan branch protection untuk main (opsional CI lint)." },
-  { judul: "2. Neon", isi: "Buat project Neon (free tier cukup). Salin connection string pooled (postgres://...neon.tech/rumahlayak?sslmode=require). Jalankan bunx prisma db push + bun run db:seed untuk master data awal." },
+  { judul: "1. GitHub", isi: "git init && git add -A && git commit -m \"MyHome v1 produksi\" && git push ke repo baru. Aktifkan branch protection untuk main (opsional CI lint)." },
+  { judul: "2. Neon", isi: "Buat project Neon (free tier cukup). Salin connection string pooled (postgres://...neon.tech/myhome?sslmode=require). Jalankan bunx prisma db push + bun run db:seed untuk master data awal." },
   { judul: "3. Vercel", isi: "Import repo GitHub di Vercel. Set Environment Variables: DATABASE_URL (Neon pooled) + AUTH_SECRET. Deploy — semua API route berjalan di Vercel Functions (runtime nodejs)." },
   { judul: "4. Capacitor (APK)", isi: "bunx cap add android; pointing ke https://<domain-vercel>. Preflight: konfigurasi CORS tetap same-origin (web) dan absolute URL API untuk APK. Build AAB via Android Studio." },
   { judul: "5. Ops", isi: "Audit trail AksiLog untuk forensik; backup Neon branch; monitor Vercel Logs; rotasi AUTH_SECRET per 90 hari; rate-limit login sudah aktif di API." },
@@ -202,13 +202,13 @@ export function WebDocs() {
                 </thead>
                 <tbody>
                   {[
-                    { m: "Layar awal setelah login", a: "Peta Blok (langsung siap memeriksa)", b: "Daftar Temuan (tugas saya)", c: "Daftar Temuan (semua kebun)" },
+                    { m: "Layar awal setelah login", a: "Beranda (banner aksi per peran)", b: "Beranda (banner tugas follow up)", c: "Beranda (pantauan)" },
                     { m: "Menu Pemeriksaan (APK — 27 item)", a: "Ya — pintasan utama; draft berjalan otomatis dilanjutkan", b: "Tidak (peran auditor)", c: "Tidak (peran auditor)" },
-                    { m: "Peta Blok (APK + web)", a: "Ya — pilih perumahan → mulai inspeksi", b: "Tidak (alat inspeksi auditor)", c: "Tidak (pemantauan via web)" },
+                    { m: "Peta Blok (APK + web)", a: "Ya — pilih perumahan → mulai inspeksi", b: "Ya — pantau status perumahan terikat (tanpa tombol inspeksi)", c: "Tidak (pemantauan via web)" },
                     { m: "Temuan & Tindak Lanjut", a: "Ya — seluruh temuan kebun + verifikasi", b: "Ya — hanya temuan yang ditugaskan kepadanya", c: "Ya — seluruh kebun" },
+                    { m: "Follow Up Temuan (APK)", a: "Ya — verifikasi bukti & penutupan", b: "Ya — menu khusus kerjakan temuan auditor + kirim bukti", c: "Ya — pantauan" },
                     { m: "Riwayat Pemeriksaan", a: "Ya", b: "Ya (kebunnya)", c: "Ya (semua kebun)" },
                     { m: "Data & Sinkronisasi + Ekspor", a: "Ya (XLSX/JSON)", b: "Tidak", c: "Ya" },
-                    { m: "Panduan Jalur & Matriks", a: "Ya — Guideline Auditor (3 tab)", b: "Ya — Panduan Tindak Lanjut (2 tab)", c: "Ya — Guideline (3 tab)" },
                     { m: "Dashboard Web", a: "Rekap kinerja kelayakan", b: "Fokus tugas tindak lanjut saya", c: "Rekap kinerja kelayakan" },
                     { m: "Rekap Report / Peta Lokasi (web)", a: "Ya", b: "Rekap saja — tanpa Peta Lokasi", c: "Ya" },
                     { m: "Data Master & Pendaftaran User", a: "Tidak", b: "Tidak", c: "Ya (hanya ADMIN)" },
