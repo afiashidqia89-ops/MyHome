@@ -145,6 +145,8 @@ export interface Finding {
   targetSelesai: string; // ISO date
   status: FindingStatus;
   auditeeId?: string;
+  /** true bila user ini (auditee) boleh menindaklanjuti temuan — diputuskan server dari binding unit */
+  bisaFollowUp?: boolean;
   createdAt: string;
   followUps: FollowUp[];
 }

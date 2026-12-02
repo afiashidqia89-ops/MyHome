@@ -140,7 +140,17 @@ async function request<T>(metode: string, path: string, body?: unknown, init?: R
   // error "kesalahan server (500)" saat menyimpan dan membuat simpan selalu
   // instan walau sinyal lemah. Endpoint aman-antre lain (hapus inspeksi,
   // tindak lanjut, verifikasi) saat OFFLINE tetap lewat jalur di bawah.
-  if (metode === "POST" && bisaAntre(metode, path)) {
+  //
+  // PERBAIKAN: jalur selalu-antre HANYA untuk transaksi pemeriksaan
+  // (POST /api/inspeksi). Dulu SEMUA POST aman-antre (termasuk tindak lanjut &
+  // verifikasi) ikut jalur ini walau online — akibatnya bukti follow up
+  // auditee hanya menumpuk di antrean perangkat dan tidak pernah sampai ke
+  // server sampai aplikasi dibuka ulang, sehingga temuan auditor tidak pernah
+  // berstatus SUBMITTED dan "tidak bisa di follow up". Saat ONLINE, tindak
+  // lanjut & verifikasi kini langsung ke server; saat jaringan gagal tetap
+  // aman karena diantrekan otomatis oleh jalur jaringan-gagal di bawah.
+  const selaluAntre = metode === "POST" && /^\/api\/inspeksi\/?(\?.*)?$/.test(path);
+  if (selaluAntre) {
     const badan = { ...(body as Record<string, unknown>), id: idBaru(), kode: buatKodeTransaksi() }; // ID + kode transaksi dari perangkat → kirim ulang aman (idempotent)
     if (!tambahAntrean({ metode: "POST", path, body: badan, label: labelOp(metode, path, badan) })) {
       throw new ApiError(0, "Penyimpanan perangkat penuh — data BELUM tersimpan. Sinkronkan data yang menunggu (menu Data) atau hapus foto lama, lalu simpan ulang.");
