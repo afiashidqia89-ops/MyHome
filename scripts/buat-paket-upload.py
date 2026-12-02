@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # ============================================================
-# RumahLayak — pembuat paket upload (dijalankan setelah commit)
+# MyHome — pembuat paket upload (dijalankan setelah commit)
 # Output di /home/z/my-project/download/:
 #   rumahlayak-repo-siap-push.zip / .tar.gz  — repo lengkap (git archive)
 #   rumahlayak-update-upload.zip             — 17 file yang perlu diupload ke GitHub
-#   RumahLayak-DEPLOY.md                     — salinan panduan deployment
+#   MyHome-DEPLOY.md                     — salinan panduan deployment
 # ============================================================
 import subprocess
 import zipfile
@@ -53,7 +53,7 @@ with zipfile.ZipFile(mini_path, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(src, rel)
 
 # 3) Salinan DEPLOY.md terpisah (mudah dibaca tanpa ekstrak)
-shutil.copy(f"{BASE}/DEPLOY.md", f"{DL}/RumahLayak-DEPLOY.md")
+shutil.copy(f"{BASE}/DEPLOY.md", f"{DL}/MyHome-DEPLOY.md")
 
 # Verifikasi
 with zipfile.ZipFile(mini_path) as z:
@@ -61,7 +61,7 @@ with zipfile.ZipFile(mini_path) as z:
     for n in sorted(z.namelist()):
         print(f"  {n} ({z.getinfo(n).file_size} B)")
 for f in ["rumahlayak-repo-siap-push.zip", "rumahlayak-repo-siap-push.tar.gz",
-          mini_path, "RumahLayak-DEPLOY.md"]:
+          mini_path, "MyHome-DEPLOY.md"]:
     print(f"{f}: {os.path.getsize(f'{DL}/{os.path.basename(f)}')} B")
 print("OK — paket dibuat dari commit", subprocess.run(
     ["git", "-C", BASE, "rev-parse", "--short", "HEAD"],

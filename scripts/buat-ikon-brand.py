@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # ============================================================
-# RumahLayak — Generator ikon & splash brand
+# MyHome — Generator ikon & splash brand
 # Motif: rumah emas (#D4AF37) + pohon kanopi hijau muda di atas
 #        latar hijau sawit (#14532D). Motif dijaga di dalam zona
 #        aman ikon adaptif Android (radius ~61% dari tengah).
