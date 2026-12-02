@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { badRequest, forbidden, getSessionUser, unauthorized } from "@/lib/auth";
+import { muatScope } from "@/lib/scope";
 
 export const runtime = "nodejs";
 
@@ -20,11 +21,21 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!temuan) return badRequest("Temuan tidak ditemukan");
 
   if (body.status === "IN_PROGRESS") {
-    if (me.role !== "AUDITEE" || temuan.auditeeId !== me.id) {
-      return forbidden("Hanya auditee PIC temuan ini yang dapat menandai progres");
+    if (me.role !== "AUDITEE") {
+      return forbidden("Hanya auditee yang dapat menandai progres");
+    }
+    // Auditee terkait = PIC temuan ATAU auditee yang terikat pada unit temuan
+    // (binding estate/kebun/afdeling/perumahan).
+    const scope = await muatScope(me);
+    if (temuan.auditeeId !== me.id && !scope.barakIds.has(temuan.barakId)) {
+      return forbidden("Temuan berada di luar unit tempat Anda terdaftar");
     }
     if (temuan.status !== "OPEN") return badRequest("Temuan sudah dalam proses/ditutup");
-    const updated = await db.temuan.update({ where: { id }, data: { status: "IN_PROGRESS" } });
+    // Bila PIC belum ditugaskan, auditee yang menindaklanjuti menjadi PIC.
+    const updated = await db.temuan.update({
+      where: { id },
+      data: { status: "IN_PROGRESS", ...(temuan.auditeeId ? {} : { auditeeId: me.id }) },
+    });
     await db.aksiLog.create({
       data: { userId: me.id, aktor: me.nama, aksi: `Menandai temuan ${temuan.kode} sedang dikerjakan` },
     });

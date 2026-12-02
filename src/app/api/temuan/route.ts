@@ -51,8 +51,12 @@ export async function GET(req: Request) {
   const scope = await muatScope(me);
   const where: Prisma.TemuanWhereInput = {};
   if (me.role === "AUDITEE") {
-    // AUDITEE: temuan yang ditugaskan kepada dirinya
-    where.auditeeId = me.id;
+    // AUDITEE: temuan yang ditugaskan kepadanya ATAU temuan pada unit tempat
+    // dia terdaftar (binding estate/kebun/afdeling/perumahan) — "auditee terkait"
+    // selalu bisa melihat & menindaklanjuti temuan di unitnya, walau PIC belum
+    // ditugaskan saat pemeriksaan.
+    where.OR = [{ auditeeId: me.id }];
+    if (scope.barakIds.size) where.OR.push({ barak: { id: { in: [...scope.barakIds] } } });
   } else if (!scope.semua) {
     // AUDITOR & ADMIN dengan binding: hanya temuan pada perumahan terikat
     where.barak = { id: { in: [...scope.barakIds] } };
@@ -68,5 +72,12 @@ export async function GET(req: Request) {
     orderBy: { createdAt: "desc" },
     take: 200,
   });
-  return Response.json({ temuan: rows.map(serialize) });
+  return Response.json({
+    temuan: rows.map((f) => ({
+      ...serialize(f),
+      // Server yang memutuskan apakah user ini boleh mengirim tindak lanjut
+      // (auditee PIC atau auditee yang terikat pada unit temuan).
+      bisaFollowUp: me.role === "AUDITEE" && (f.auditeeId === me.id || scope.barakIds.has(f.barakId)),
+    })),
+  });
 }
