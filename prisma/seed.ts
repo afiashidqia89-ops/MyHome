@@ -1,5 +1,5 @@
 // ============================================================
-// RumahLayak — Seed database produksi
+// MyHome — Seed database produksi
 // Menanam master data + data demo (periode November 2026)
 // Jalankan: bun run db:seed
 // ============================================================

@@ -1,5 +1,5 @@
 // ============================================================
-// RumahLayak — Skema Database Produksi
+// MyHome — Skema Database Produksi
 // Sandbox demo : SQLite (provider di bawah)
 // Produksi Neon: ganti provider menjadi "postgresql" dan
 //                arahkan DATABASE_URL ke Neon (lihat /api docs
