@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ============================================================
-// RumahLayak (MyHome) — naikkan versi APK secara otomatis
+// MyHome (MyHome) — naikkan versi APK secara otomatis
 //
 // Dipakai oleh .github/workflows/build-apk.yml (dan bisa dijalankan
 // manual sebelum `./gradlew assembleDebug`).

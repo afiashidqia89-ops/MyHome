@@ -1,5 +1,5 @@
 // ============================================================
-// RumahLayak — Membangun bundle WEB STATIS untuk APK (offline-first)
+// MyHome — Membangun bundle WEB STATIS untuk APK (offline-first)
 //
 // Alur:
 //   1. `prisma generate` (dibutuhkan impor @prisma/client saat build)
