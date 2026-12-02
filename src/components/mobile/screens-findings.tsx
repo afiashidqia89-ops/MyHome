@@ -111,7 +111,9 @@ export function FindingDetailScreen() {
   const item = master?.checklist.find((c) => c.id === f.itemId);
   const lvl = master?.matriks.find((a) => a.level === f.level);
   const auditee = master?.users.find((u) => u.id === f.auditeeId);
-  const sebagaiAuditee = session.role === "AUDITEE" && f.auditeeId === session.id;
+  // Auditee terkait: PIC temuan ATAU di-unit-kan pada lokasi temuan (bisaFollowUp
+  // diputuskan server dari binding; fallback auditeeId untuk data offline/demo).
+  const sebagaiAuditee = session.role === "AUDITEE" && (f.bisaFollowUp ?? f.auditeeId === session.id);
   const sebagaiAuditor = session.role === "AUDITOR" || session.role === "ADMIN";
 
   // FOTO BUKTI ASLI dari KAMERA BAWAAN APLIKASI + GPS ASLI perangkat;

@@ -43,7 +43,7 @@ export function BerandaScreen() {
   );
   const temuanAktif = findings.filter((f) => f.status !== "CLOSED");
   const tugasSaya = auditee
-    ? findings.filter((f) => f.auditeeId === session.id && (f.status === "OPEN" || f.status === "IN_PROGRESS"))
+    ? findings.filter((f) => (f.bisaFollowUp ?? f.auditeeId === session.id) && (f.status === "OPEN" || f.status === "IN_PROGRESS"))
     : temuanAktif.filter((f) => f.status === "OPEN");
 
   return (
