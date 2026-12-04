@@ -1,5 +1,5 @@
 // ============================================================
-// MyHome — Tipe data (skema mengikuti tabel Neon/Postgres)
+// RumahLayak — Tipe data (skema mengikuti tabel Neon/Postgres)
 // ============================================================
 
 export type Mode = "mobile" | "web";
@@ -16,6 +16,7 @@ export type MobileScreen =
   | "followup"
   | "history"
   | "data"
+  | "guideline"
   | "profile";
 
 export type WebPage = "dashboard" | "detail" | "rekap" | "peta" | "master" | "users" | "pengaturan";
@@ -190,12 +191,6 @@ export interface SessionUser {
 
 export interface MasterData {
   scopeKebunId: string | null;
-  /** true = ADMIN corporate tanpa binding → seluruh kebun tanpa batasan. */
-  scopeSemua?: boolean;
-  /** Kebun yang terikat pada user (kosong = tidak dibatasi, bila scopeSemua). */
-  scopeKebunIds?: string[];
-  /** Perumahan yang berada dalam scope binding user (hasil resolusi server). */
-  scopeBarakIds?: string[];
   periodeAktif: string;
   estates: Estate[];
   kebuns: Kebun[];
