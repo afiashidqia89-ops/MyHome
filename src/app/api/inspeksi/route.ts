@@ -163,9 +163,12 @@ export async function POST(req: Request) {
     const n = parseInt(t.kode.slice(4), 10);
     return Number.isFinite(n) && n > m ? n : m;
   }, 0);
-  const itemSah = new Set((await db.checklistItem.findMany({ select: { id: true } })).map((x) => x.id));
+  const items = await db.checklistItem.findMany({ select: { id: true, label: true } });
+  const itemSah = new Set(items.map((x) => x.id));
+  const labelItem = new Map(items.map((x) => [x.id, x.label]));
 
   let created: Row;
+  let temuanDibuat = 0;
   try {
     created = await db.$transaction(async (tx) => {
       const insp = await tx.inspeksi.create({
@@ -229,12 +232,39 @@ export async function POST(req: Request) {
           auditeeId: auditee?.id ?? null,
         });
       }
+      // ITEM MERAH OTOMATIS JADI TEMUAN — inti alur follow up auditee:
+      // pemeriksaan berstatus MERAH WAJIB menghasilkan tugas tindak lanjut,
+      // walau auditor tidak mencatat temuan eksplisit di form item (dulu
+      // bocor: item merah tanpa temuan tidak pernah bisa di-follow up
+      // auditee). Uraian diambil dari catatan auditor; bila kosong dari
+      // label item. Level 2 (Swakelola Internal — SLA 7 hari) & PIC otomatis
+      // dari unit terkait. Temuan eksplisit auditor tetap diutamakan.
+      const temuanDipakai = new Set(temuanRows.map((t) => t.itemId));
+      for (const r of results) {
+        if (r.status !== "M" || !r.itemId || !itemSah.has(r.itemId) || temuanDipakai.has(r.itemId)) continue;
+        temuanDipakai.add(r.itemId);
+        const label = labelItem.get(r.itemId) ?? r.itemId;
+        const target = new Date(now);
+        target.setDate(target.getDate() + 7); // Level 2 → SLA maks 7 hari
+        nomorTemuan++;
+        temuanRows.push({
+          kode: `TND-${String(nomorTemuan).padStart(3, "0")}`,
+          inspeksiId: insp.id, barakId, afdelingId: barak.afdelingId, itemId: r.itemId,
+          uraian: (r.catatan?.trim() || `${label}: kondisi MERAH (tidak layak) — perlu tindak lanjut perbaikan`).slice(0, 2000),
+          level: 2,
+          mitigasiDarurat: null,
+          noWO: null,
+          targetSelesai: target, status: "OPEN",
+          auditeeId: auditee?.id ?? null,
+        });
+      }
       if (temuanRows.length) await tx.temuan.createMany({ data: temuanRows });
+      temuanDibuat = temuanRows.length;
 
       await tx.aksiLog.create({
         data: {
           userId: me.id, aktor: me.nama,
-          aksi: `Pemeriksaan ${kode} di ${barak.nama} (Minggu ${minggu}) — ${jumlahMerah} item MERAH${temuanList.length ? `, ${temuanList.length} temuan dicatat` : ""}`,
+          aksi: `Pemeriksaan ${kode} di ${barak.nama} (Minggu ${minggu}) — ${jumlahMerah} item MERAH${temuanRows.length ? `, ${temuanRows.length} temuan dibuat` : ""}`,
         },
       });
       return tx.inspeksi.findUniqueOrThrow({ where: { id: insp.id }, include: includeBarak });
@@ -246,5 +276,5 @@ export async function POST(req: Request) {
     return Response.json({ error: `Server gagal menyimpan pemeriksaan: ${(e as Error).message?.slice(0, 200) ?? "kesalahan tak dikenal"}` }, { status: 500 });
   }
 
-  return Response.json({ inspeksi: serialize(created), temuanDibuat: temuanList.length }, { status: 201 });
+  return Response.json({ inspeksi: serialize(created), temuanDibuat }, { status: 201 });
 }
