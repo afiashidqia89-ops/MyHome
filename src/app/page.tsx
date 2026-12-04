@@ -9,6 +9,7 @@ import { LoginScreen, ProfileScreen, LogoMark } from "@/components/mobile/screen
 import { InspectNewScreen, InspectScreen, InspectItemScreen } from "@/components/mobile/screens-inspect";
 import { FindingsScreen, FindingDetailScreen } from "@/components/mobile/screens-findings";
 import { FollowUpScreen } from "@/components/mobile/screens-followup";
+import { GuidelineScreen } from "@/components/mobile/screens-data";
 import { BerandaScreen } from "@/components/mobile/screens-beranda";
 import { PetaBlokScreen } from "@/components/mobile/screens-peta";
 import { WebLayout, menuWebPerPeran } from "@/components/web/layout";
@@ -48,11 +49,14 @@ function MobileApp() {
     case "inspect-item": screen = <InspectItemScreen />; break;
     case "findings": screen = <FindingsScreen />; break;
     case "finding-detail": screen = <FindingDetailScreen />; break;
+    // FOLLOW UP — tindak lanjut temuan auditor oleh auditee terkait
+    // (kirim bukti perbaikan) & pantauan verifikasi auditor.
     case "followup": screen = <FollowUpScreen />; break;
     // Riwayat = segmen di dalam layar Temuan; Data = bagian di layar Profil
     // (konsolidasi menu — layar lama tetap bisa dibuka lewat rute ini).
     case "history": screen = <FindingsScreen tabAwal="riwayat" />; break;
     case "data": screen = <ProfileScreen />; break;
+    case "guideline": screen = <GuidelineScreen />; break;
     case "profile": screen = <ProfileScreen />; break;
     default: screen = <BerandaScreen />; // layarAwal() selalu Beranda — fallback aman
   }
