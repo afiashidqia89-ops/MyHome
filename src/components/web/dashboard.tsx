@@ -237,8 +237,7 @@ function DashboardAuditee() {
       <div className="rounded-xl border border-sky-200 bg-sky-50 p-4">
         <p className="text-[12.5px] font-bold text-sky-900">Peran Anda: AUDITEE — PIC perbaikan temuan</p>
         <p className="mt-1 text-[11.5px] leading-relaxed text-sky-800">
-          Dashboard ini hanya menampilkan <b>temuan yang ditugaskan kepada Anda</b> ({findings.length} tugas) di {session?.afdelingNama ? `Afdeling ${session.afdelingNama}` : "kebun Anda"}.
-          Kerjakan perbaikan lewat menu <b>Follow Up</b> di APK Mobile, unggah foto bukti, lalu kirim untuk diverifikasi auditor — hasilnya langsung tampil di portal web.
+          Dashboard ini menampilkan <b>temuan yang ditugaskan kepada Anda maupun temuan di unit tempat Anda terdaftar</b> ({findings.length} tugas). Kerjakan perbaikan lewat menu <b>Follow Up</b> di APK Mobile, unggah foto bukti, lalu kirim untuk diverifikasi auditor — hasilnya langsung tampil di portal web.
         </p>
       </div>
 
