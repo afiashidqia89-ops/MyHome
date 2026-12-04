@@ -4,8 +4,9 @@
 //
 // Isi:
 //   • Ringkasan tugas follow up per status (dalam binding unit user)
-//   • AUDITEE : daftar temuan yang ditugaskan ke dirinya — kerjakan,
-//     kirim bukti perbaikan + foto, lalu tunggu verifikasi auditor
+//   • AUDITEE : daftar temuan yang ditugaskan ke dirinya ATAU temuan
+//     pada unit tempat dia terdaftar — kerjakan, kirim bukti
+//     perbaikan + foto, lalu tunggu verifikasi auditor
 //   • AUDITOR/ADMIN: pantau temuan yang buktinya menunggu verifikasi
 //   • Tap item → layar Detail Temuan (form kirim bukti & verifikasi)
 // Data ter-scope otomatis mengikuti unit tempat user terdaftar
@@ -110,7 +111,7 @@ export function FollowUpScreen() {
             <p className="mt-2 text-[14px] font-bold text-slate-500">{tab === "tugas" ? "Tidak ada tindak lanjut berjalan" : "Belum ada temuan yang selesai"}</p>
             <p className="mt-1 text-[12.5px] leading-relaxed text-slate-400">
               {auditee
-                ? "Temuan dari hasil pemeriksaan auditor yang ditugaskan ke Anda akan muncul di sini, terbatas pada unit tempat Anda terdaftar."
+                ? "Temuan dari hasil pemeriksaan auditor pada unit tempat Anda terdaftar akan muncul di sini — setiap item MERAH otomatis menjadi tugas follow up."
                 : "Temuan pada unit terikat akun Anda yang sudah ditutup akan terarsip di sini."}
             </p>
           </div>
