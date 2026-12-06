@@ -1,6 +1,6 @@
 "use client";
 // ============================================================
-// MyHome — Menu DETAIL PEMERIKSAAN (portal web)
+// RumahLayak — Menu DETAIL PEMERIKSAAN (portal web)
 // Fitur:
 //  • Rincian hasil pemeriksaan per item (27 item, 4 kartu) + foto
 //  • Status perbaikan auditee per temuan (mana yang sudah close)
@@ -23,6 +23,7 @@ import { FilterWilayah, FilterTanggal, NavigasiHalaman, lolosFilterTanggal, poto
 import type { FilterWilayahValue, FilterTanggalValue } from "@/components/web/filter-bar";
 import type { Finding, Foto, Inspection } from "@/lib/types";
 import { GaleriPemeriksaan, LightboxFoto, MiniFoto, kumpulFoto } from "@/components/web/foto-galeri";
+import { DialogBuktiAuditee, TombolMulaiKerjakan, TombolVerifikasiAuditor } from "@/components/web/aksi-temuan";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -280,7 +281,7 @@ function BarisPemeriksaan({ insp, idx, findings, admin, dipilih, onPilih, terbuk
 
 // ---------- Panel rincian: hasil item per kartu + temuan & perbaikan ----------
 function PanelDetail({ insp, findings, admin, onHapus, menghapus }: { insp: Inspection; findings: Finding[]; admin: boolean; onHapus: () => void; menghapus: boolean }) {
-  const { master } = useStore();
+  const { master, session } = useStore();
   const rel = findings.filter((f) => f.inspectionId === insp.id);
   const semuaFoto = kumpulFoto(insp);
   const [fotoBuka, setFotoBuka] = useState<number | null>(null);
@@ -395,6 +396,18 @@ function PanelDetail({ insp, findings, admin, onHapus, menghapus }: { insp: Insp
                   <p className="text-[10.5px] text-slate-500">Item: {labelItem(f.itemId)} • {namaAfdeling(f.afdelingId)} — {namaBarak(f.barakId)}</p>
                   {f.mitigasiDarurat ? <p className="mt-1 rounded bg-orange-50 p-1.5 text-[10.5px] text-orange-800"><b>Mitigasi darurat:</b> {f.mitigasiDarurat}</p> : null}
                   {f.noWO ? <p className="text-[10.5px] text-slate-500"><b>No. WO:</b> {f.noWO}</p> : null}
+
+                  {/* Aksi langsung di portal web: auditee kirim bukti / auditor verifikasi.
+                      Dulu portal web hanya bisa MELIHAT sehingga temuan auditor "tidak bisa
+                      difollow up / diverifikasi" dari web. Hak akses tetap diputuskan server. */}
+                  {(session?.role === "AUDITEE" && (f.bisaFollowUp ?? f.auditeeId === session?.id) && (f.status === "OPEN" || f.status === "IN_PROGRESS")) ||
+                    ((session?.role === "AUDITOR" || session?.role === "ADMIN") && f.status === "SUBMITTED") ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-dashed border-slate-200 pt-2">
+                      {session?.role === "AUDITEE" && f.status === "OPEN" && <TombolMulaiKerjakan temuan={f} />}
+                      {session?.role === "AUDITEE" && <DialogBuktiAuditee temuan={f} />}
+                      {(session?.role === "AUDITOR" || session?.role === "ADMIN") && f.status === "SUBMITTED" && <TombolVerifikasiAuditor temuan={f} />}
+                    </div>
+                  ) : null}
 
                   {/* Riwayat tindak lanjut auditee + bukti foto */}
                   {f.followUps.length > 0 && (
