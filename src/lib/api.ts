@@ -18,6 +18,7 @@ import {
   tambahAntrean,
   simpanSnapshot,
 } from "./offline";
+import { useStore } from "./store";
 
 // Re-ekspor helper server agar impor lama dari "@/lib/api" tetap jalan
 export {
@@ -113,6 +114,21 @@ function balasanOffline<T>(metode: string, path: string, body?: unknown): T {
     }
     return hasil as T;
   }
+
+  // TINDAK LANJUT temuan (bukti follow up auditee) yang masih di antrean
+  // perangkat: balas seolah sukses agar UI lanjut. STATUS & timeline antrean
+  // DIGABUNGKAN ke daftar temuan oleh lapisan query (queries.ts → merge
+  // rl_outbox) sehingga auditee melihat pekerjaannya "Menunggu Verifikasi"
+  // secara lokal; begitu sinkron berhasil, data asli server menggantikan.
+  if (metode === "POST" && /\/api\/temuan\/[^/]+\/tindak-lanjut/.test(path)) {
+    const b = (body ?? {}) as { uraian?: string };
+    return {
+      offline: true,
+      tindakLanjut: { id: idBaru() },
+      temuanStatus: "SUBMITTED",
+      uraian: (b.uraian ?? "").slice(0, 2000),
+    } as T;
+  }
   return { offline: true } as T;
 }
 
@@ -133,25 +149,27 @@ async function request<T>(metode: string, path: string, body?: unknown, init?: R
   }
   if (!serverTerpasang()) throw new ApiError(0, EROR_SERVER_BELUM_DIATUR);
 
-  // ---- OFFLINE-FIRST: SIMPAN PEMERIKSAAN SELALU LOKAL DULU ----
+  // ---- OFFLINE-FIRST: SIMPAN PEMERIKSAAN & FOLLOW UP AUDITEE LOKAL DULU ----
   // Simpan transaksi pemeriksaan TIDAK langsung dikirim ke server: data masuk
   // antrean perangkat (rl_outbox) lalu terkirim lewat tombol "Sinkron Sekarang"
-  // di menu Profil (atau otomatis saat login/buka aplikasi). Ini menghilangkan
-  // error "kesalahan server (500)" saat menyimpan dan membuat simpan selalu
-  // instan walau sinyal lemah. Endpoint aman-antre lain (hapus inspeksi,
-  // tindak lanjut, verifikasi) saat OFFLINE tetap lewat jalur di bawah.
+  // di menu Data (atau otomatis saat login/buka aplikasi/koneksi kembali). Ini
+  // menghilangkan error "kesalahan server (500)" saat menyimpan dan membuat
+  // simpan selalu instan walau sinyal lemah.
   //
-  // PERBAIKAN: jalur selalu-antre HANYA untuk transaksi pemeriksaan
-  // (POST /api/inspeksi). Dulu SEMUA POST aman-antre (termasuk tindak lanjut &
-  // verifikasi) ikut jalur ini walau online — akibatnya bukti follow up
-  // auditee hanya menumpuk di antrean perangkat dan tidak pernah sampai ke
-  // server sampai aplikasi dibuka ulang, sehingga temuan auditor tidak pernah
-  // berstatus SUBMITTED dan "tidak bisa di follow up". Saat ONLINE, tindak
-  // lanjut & verifikasi kini langsung ke server; saat jaringan gagal tetap
-  // aman karena diantrekan otomatis oleh jalur jaringan-gagal di bawah.
-  const selaluAntre = metode === "POST" && /^\/api\/inspeksi\/?(\?.*)?$/.test(path);
-  if (selaluAntre) {
-    const badan = { ...(body as Record<string, unknown>), id: idBaru(), kode: buatKodeTransaksi() }; // ID + kode transaksi dari perangkat → kirim ulang aman (idempotent)
+  // FOLLOW UP AUDITEE (permintaan): bukti tindak lanjut di APK/ponsel JUGA
+  // tidak langsung ke server — masuk antrean yang sama dan disinkronkan lewat
+  // menu Data. Di portal WEB desktop (selalu online, tanpa menu antrean)
+  // pengiriman tetap langsung ke server seperti sebelumnya.
+  // Saat jaringan gagal, endpoint aman-antre lain (hapus inspeksi, perubahan
+  // status temuan, verifikasi) tetap diantrekan otomatis oleh jalur di bawah.
+  const modeMobile = typeof window !== "undefined" && useStore.getState().mode === "mobile";
+  const antreInspeksi = metode === "POST" && /^\/api\/inspeksi\/?(\?.*)?$/.test(path);
+  const antreTindakLanjut =
+    modeMobile && metode === "POST" && /^\/api\/temuan\/[^/]+\/tindak-lanjut\/?(\?.*)?$/.test(path);
+  if (antreInspeksi || antreTindakLanjut) {
+    const badan = antreInspeksi
+      ? { ...(body as Record<string, unknown>), id: idBaru(), kode: buatKodeTransaksi() } // ID + kode transaksi dari perangkat → kirim ulang aman (idempotent)
+      : body;
     if (!tambahAntrean({ metode: "POST", path, body: badan, label: labelOp(metode, path, badan) })) {
       throw new ApiError(0, "Penyimpanan perangkat penuh — data BELUM tersimpan. Sinkronkan data yang menunggu (menu Data) atau hapus foto lama, lalu simpan ulang.");
     }

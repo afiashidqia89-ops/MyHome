@@ -22,6 +22,48 @@ function bisaCadangan(e: unknown): boolean {
   return st === 0 || st >= 500;
 }
 
+/**
+ * Gabungkan bukti TINDAK LANJUT yang masih di antrean perangkat (rl_outbox)
+ * ke daftar temuan hasil GET server. Tanpa ini, temuan yang buktinya baru
+ * disimpan offline tetap tampil "Belum Ditindak" padahal auditee sudah
+ * mengerjakannya — bukti baru benar-benar tampil setelah Sinkron. Dengan
+ * merge: status & timeline antrean tampil lokal (Menunggu Verifikasi),
+ * dan otomatis hilang dari merge begitu antrean berhasil terkirim.
+ */
+function gabungAntreanTindakLanjut(temuan: Finding[]): Finding[] {
+  const ops = bacaAntrean().filter((o) => o.metode === "POST" && /^\/api\/temuan\/[^/]+\/tindak-lanjut/.test(o.path));
+  if (ops.length === 0 || temuan.length === 0) return temuan;
+  const olehId = useStore.getState().session?.id ?? "perangkat";
+  const map = new Map(temuan.map((t) => [t.id, t]));
+  for (const o of ops) {
+    const id = decodeURIComponent((o.path.match(/^\/api\/temuan\/([^/]+)\/tindak-lanjut/) ?? ["", ""])[1]);
+    const b = (o.body ?? {}) as { uraian?: string; foto?: { dataUrl?: string } };
+    const t = map.get(id);
+    if (!t) continue; // temuan antrean tidak ada di hasil server (mis. scope berubah) — lewati
+    map.set(id, {
+      ...t,
+      status: "SUBMITTED",
+      followUps: [
+        ...t.followUps,
+        {
+          id: o.id,
+          findingId: id,
+          tanggal: o.dibuat,
+          uraian: (b.uraian ?? "").slice(0, 2000),
+          fotoUrl: b.foto?.dataUrl || undefined,
+          olehId,
+          status: "SUBMITTED" as const,
+        },
+      ],
+    });
+  }
+  return [...map.values()];
+}
+
+function gabungTemuan(data: { temuan: Finding[] }): { temuan: Finding[] } {
+  return { temuan: gabungAntreanTindakLanjut(data.temuan) };
+}
+
 export function useSession() {
   return useQuery({
     queryKey: qk.session,
@@ -148,11 +190,11 @@ export function useTemuan(enabled = true) {
     queryFn: async () => {
       try {
         const data = await api.get<{ temuan: Finding[] }>("/api/temuan", bacaSnapshot("temuan") ? 12_000 : 20_000);
-        simpanSnapshot("temuan", data);
-        return data;
+        simpanSnapshot("temuan", data); // snapshot = data ASLI server (tanpa merge antrean)
+        return gabungTemuan(data); // tampilan = server + bukti yang masih mengantre
       } catch (e) {
         const snap = bacaSnapshot<{ temuan: Finding[] }>("temuan");
-        if (bisaCadangan(e) && snap) return snap;
+        if (bisaCadangan(e) && snap) return gabungTemuan(snap);
         throw e;
       }
     },
