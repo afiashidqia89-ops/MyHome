@@ -103,9 +103,11 @@ export function FindingDetailScreen() {
   const [kamera, setKamera] = useState<{ judul: string; sub: string; lat: number; lng: number } | null>(null);
 
   if (!session) return null;
+  // Layar asal daftar temuan: auditee memakai layar gabungan "Temuan & Follow Up"
+  const daftarAsal = session.role === "AUDITEE" ? "followup" : "findings";
   const f = findings.find((x) => x.id === activeFindingId);
   if (!f) {
-    setMobileScreen("findings");
+    setMobileScreen(daftarAsal);
     return null;
   }
   const item = master?.checklist.find((c) => c.id === f.itemId);
@@ -157,13 +159,20 @@ export function FindingDetailScreen() {
     }
     setMengirim(true);
     try {
-      await api.post(`/api/temuan/${f.id}/tindak-lanjut`, { uraian: uraian.trim(), foto });
+      // OFFLINE-FIRST: bukti follow up TIDAK langsung ke server — masuk antrean
+      // perangkat dan terkirim saat "Sinkron Sekarang" (menu Data) atau otomatis
+      // begitu online (login / buka aplikasi / koneksi kembali).
+      const hasil = await api.post<{ offline?: boolean }>(`/api/temuan/${f.id}/tindak-lanjut`, { uraian: uraian.trim(), foto });
       qc.invalidateQueries({ queryKey: qk.temuan });
       qc.invalidateQueries({ queryKey: qk.aktivitas });
       refresh();
       setUraian("");
       setFoto(undefined);
-      toast.success("Bukti perbaikan terkirim ke server — menunggu verifikasi auditor");
+      if (hasil?.offline) {
+        toast.info("Bukti perbaikan tersimpan di perangkat — terkirim ke server saat Sinkron (menu Data) atau otomatis begitu online", { duration: 7000 });
+      } else {
+        toast.success("Bukti perbaikan terkirim ke server — menunggu verifikasi auditor");
+      }
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -188,7 +197,7 @@ export function FindingDetailScreen() {
       <ScreenHeader
         title={`${f.kode} — ${item?.label ?? f.itemId}`}
         sub={`${namaBarak(f.barakId)} • ${namaAfdeling(f.afdelingId)}`}
-        onBack={() => { setActiveFinding(null); setMobileScreen("findings"); }}
+        onBack={() => { setActiveFinding(null); setMobileScreen(daftarAsal); }}
         right={<LevelBadge level={f.level} />}
       />
       <div className="flex-1 space-y-3 overflow-y-auto thin-scroll p-3">
@@ -271,8 +280,11 @@ export function FindingDetailScreen() {
             )}
             <Button onClick={kirim} disabled={mengirim} className="mt-2 h-11 w-full bg-forest text-[13px] font-bold hover:bg-forest-deep">
               {mengirim ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Flag className="mr-1.5 h-4 w-4" />}
-              Kirim Bukti Perbaikan ke Server
+              Simpan Bukti Perbaikan
             </Button>
+            <p className="mt-1 text-center text-[10.5px] leading-relaxed text-slate-400">
+              Tersimpan di perangkat — dikirim ke server saat Sinkron (menu Data) / otomatis begitu online.
+            </p>
           </div>
         )}
 
@@ -306,8 +318,9 @@ export function FindingDetailScreen() {
   );
 }
 
-// ============ DAFTAR RIWAYAT (segmen di dalam layar Temuan & Riwayat) ============
-function DaftarRiwayat() {
+// ============ DAFTAR RIWAYAT (segmen riwayat pemeriksaan) ============
+// Dipakai layar Temuan (auditor/admin) DAN layar gabungan Temuan & Follow Up.
+export function DaftarRiwayat() {
   const store = useStore();
   const { master, setActiveFinding, setMobileScreen } = store;
   const { data: inspections = [] } = useInspeksi(true);
