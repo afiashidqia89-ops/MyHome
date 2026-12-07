@@ -182,7 +182,6 @@ let WAKTU_BACK_TERAKHIR = 0;
 const TURUN_SATU: Partial<Record<MobileScreen, MobileScreen>> = {
   "inspect-item": "inspect",
   "inspect": "inspect-new",
-  "finding-detail": "findings",
 };
 
 function AppRoot() {
@@ -279,8 +278,16 @@ function AppRoot() {
             }
             return;
           }
-          // Mundur satu langkah di alur inspeksi/temuan; di luar itu → beranda.
-          s.setMobileScreen(TURUN_SATU[skr] ?? beranda);
+          // Mundur satu langkah di alur inspeksi; detail temuan kembali ke
+          // layar daftar per peran (auditee: Temuan & Follow Up — auditor/admin:
+          // Temuan); di luar itu → beranda.
+          const turun =
+            skr === "finding-detail"
+              ? s.session?.role === "AUDITEE"
+                ? "followup"
+                : "findings"
+              : (TURUN_SATU[skr] ?? beranda);
+          s.setMobileScreen(turun);
         });
         if (hancur) void listener.remove();
         else sub = listener;
@@ -311,7 +318,7 @@ function AppRoot() {
   // ===== APK / ponsel: aplikasi MOBILE penuh layar — tanpa bingkai, tanpa panel samping =====
   if (mode === "mobile") {
     return (
-      <div className="flex h-[100dvh] flex-col bg-slate-100">
+      <div className="flex h-[100dvh] flex-col bg-[#F2F7F3]">
         {!authenticated ? <LoginScreen /> : !siap ? (
           masterLoading ? (
             <div className="flex flex-1 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-forest" /></div>

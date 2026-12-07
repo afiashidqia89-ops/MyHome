@@ -1,7 +1,7 @@
 "use client";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { ClipboardCheck, Database, Flag, Hammer, Home, MapPinned, Wrench } from "lucide-react";
+import { ClipboardCheck, Database, Flag, Hammer, Home, MapPinned } from "lucide-react";
 import type { MobileScreen, Role } from "@/lib/types";
 
 export function PhoneFrame({ children }: { children: React.ReactNode }) {
@@ -44,13 +44,13 @@ const NAV_AUDITOR: { id: MobileScreen; label: string; icon: React.ReactNode }[] 
   { id: "profile", label: "Data", icon: <Database className="h-4 w-4" /> },
 ];
 
-// AUDITEE: fokus tindak lanjut temuan — menu FOLLOW UP khusus mengerjakan
-// temuan auditor di unit tempatnya terdaftar (kirim bukti perbaikan).
+// AUDITEE: fokus tindak lanjut — menu TEMUAN digabung ke FOLLOW UP
+// (informasi yang tampil hampir sama: daftar temuan, status & riwayat —
+// kini satu layar "Temuan & Follow Up"). Menu Panduan dihilangkan dari
+// akun auditee agar navigasi makin sederhana.
 const NAV_AUDITEE: { id: MobileScreen; label: string; icon: React.ReactNode }[] = [
   { id: "beranda", label: "Beranda", icon: <Home className="h-4 w-4" /> },
-  { id: "findings", label: "Temuan", icon: <Flag className="h-4 w-4" /> },
   { id: "followup", label: "Follow Up", icon: <Hammer className="h-4 w-4" /> },
-  { id: "guideline", label: "Panduan", icon: <Wrench className="h-4 w-4" /> },
   { id: "profile", label: "Data", icon: <Database className="h-4 w-4" /> },
 ];
 
@@ -88,7 +88,7 @@ export function BottomNav() {
   };
 
   return (
-    <nav className="shrink-0 border-t bg-white px-2 pb-2 pt-1">
+    <nav className="shrink-0 border-t bg-white px-2 pb-2 pt-1.5 shadow-[0_-2px_10px_rgba(2,44,20,0.06)]">
       <ul className="flex items-stretch justify-between">
         {NAV.map((n) => {
           // Seluruh alur inspeksi (pilih perumahan → formulir → detail item) menyorot tab Pemeriksaan.
@@ -102,11 +102,20 @@ export function BottomNav() {
                 onClick={() => klik(n.id)}
                 aria-label={n.label}
                 className={cn(
-                  "flex w-full flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium",
-                  aktif ? "text-forest" : "text-slate-400 hover:text-slate-600",
+                  "flex w-full flex-col items-center gap-1 rounded-xl py-1 text-[11px] font-semibold transition-colors",
+                  aktif ? "text-white" : "text-slate-400 hover:text-slate-600",
                 )}
               >
-                <span className={cn("rounded-lg px-3 py-0.5", aktif && "bg-forest-soft")}>{n.icon}</span>
+                <span
+                  className={cn(
+                    "rounded-xl px-4 py-1 transition-all",
+                    aktif
+                      ? "bg-gradient-to-b from-forest to-forest-mid text-white shadow-md shadow-forest/30"
+                      : "bg-transparent",
+                  )}
+                >
+                  {n.icon}
+                </span>
                 {n.label}
               </button>
             </li>
@@ -119,10 +128,10 @@ export function BottomNav() {
 
 export function ScreenHeader({ title, sub, onBack, right }: { title: string; sub?: string; onBack?: () => void; right?: React.ReactNode }) {
   return (
-    <header className="shrink-0 bg-gradient-to-r from-forest to-forest-deep px-4 py-3 text-white">
+    <header className="shrink-0 bg-gradient-to-br from-forest via-forest-deep to-forest-deep px-4 py-3 text-white">
       <div className="flex items-center gap-2">
         {onBack ? (
-          <button onClick={onBack} aria-label="Kembali" className="rounded-full bg-white/15 p-1.5 text-white hover:bg-white/25">
+          <button onClick={onBack} aria-label="Kembali" className="rounded-full bg-white/15 p-1.5 text-white transition hover:bg-white/25">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
