@@ -2,13 +2,13 @@
 @import "tw-animate-css";
 
 @theme {
-  --color-forest: #14532D;
-  --color-forest-deep: #0B3A1D;
-  --color-forest-mid: #1F7A41;
-  --color-forest-soft: #EEF6F0;
-  --color-gold: #D4AF37;
+  --color-forest: #15803D;
+  --color-forest-deep: #14532D;
+  --color-forest-mid: #16A34A;
+  --color-forest-soft: #E7F4EC;
+  --color-gold: #D9B23A;
   --color-gold-deep: #A8892B;
-  --color-gold-soft: #FCF7E8;
+  --color-gold-soft: #FDF7E7;
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -61,7 +61,7 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: #14532D;
+  --primary: #15803D;
   --primary-foreground: #F7FBF8;
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -72,8 +72,8 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: #14532D;
-  --chart-1: #1F7A41;
+  --ring: #15803D;
+  --chart-1: #16A34A;
   --chart-2: #D93025;
   --chart-3: #D4AF37;
   --chart-4: #0E7490;
@@ -95,8 +95,6 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -115,7 +113,7 @@
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary-foreground: oklch(0.488 0.243 264.376);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
