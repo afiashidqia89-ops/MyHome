@@ -1,0 +1,10 @@
+import { PrismaClient } from "@prisma/client";
+const db = new PrismaClient();
+const afd = await db.afdeling.findMany({ select: { id: true, nama: true, kebunId: true } });
+console.log("=== AFDELING ==="); for (const a of afd) console.log(a.id, a.nama, "kebun:", a.kebunId);
+const baraks = await db.barak.findMany({ select: { id: true, nama: true, afdelingId: true } });
+console.log("=== BARAK ==="); for (const b of baraks) console.log(b.id, b.nama, "afd:", b.afdelingId);
+const bindings = await db.userBinding.findMany({ where: { userId: { in: (await db.user.findMany({ where: { username: { in: ["fauzi","siti"] } }, select: { id: true } })).map(u=>u.id) } }, include: { user: { select: { username: true } } } });
+console.log("=== BINDINGS fauzi/siti ===");
+for (const b of bindings) console.log(b.user.username, JSON.stringify({ estateId: b.estateId, kebunId: b.kebunId, afdelingId: b.afdelingId, barakId: b.barakId }));
+await db.$disconnect();

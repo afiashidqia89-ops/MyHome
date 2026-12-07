@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { badRequest, forbidden, getSessionUser, unauthorized } from "@/lib/auth";
 import { muatScope } from "@/lib/scope";
+import { pilihPicAuditee, nomorTemuanBerikutnya, kodeTemuan } from "@/lib/temuan-auto";
 import type { Prisma } from "@prisma/client";
 import { randomBytes, randomUUID } from "node:crypto";
 
@@ -139,30 +140,19 @@ export async function POST(req: Request) {
   const temuanList = Array.isArray(body.temuan) ? body.temuan : [];
   const jumlahMerah = results.filter((r) => r.status === "M").length;
 
-  // Penugasan PIC auditee: unit terkait pada binding user (paling spesifik dulu)
-  // afdeling -> perumahan -> kebun -> estate (cth. ceklis "Semua Unit/ALL") -> kompat akun lama
-  const auditee =
-    (await db.user.findFirst({ where: { role: "AUDITEE", status: "ACTIVE", afdelingId: barak.afdelingId } }))
-    ?? (await db.user.findFirst({
-        where: { role: "AUDITEE", status: "ACTIVE", bindings: { some: { afdelingId: barak.afdelingId } } },
-      }))
-    ?? (await db.user.findFirst({ where: { role: "AUDITEE", status: "ACTIVE", bindings: { some: { barakId } } } }))
-    ?? (await db.user.findFirst({
-        where: { role: "AUDITEE", status: "ACTIVE", bindings: { some: { kebunId: barak.afdeling.kebunId } } },
-      }))
-    ?? (await db.user.findFirst({
-        where: { role: "AUDITEE", status: "ACTIVE", bindings: { some: { estateId: barak.afdeling.kebun.estateId } } },
-      }))
-    ?? (await db.user.findFirst({ where: { role: "AUDITEE", status: "ACTIVE", kebunId: barak.afdeling.kebunId, jabatan: { contains: "KTU" } } }))
-    ?? (await db.user.findFirst({ where: { role: "AUDITEE", status: "ACTIVE", kebunId: barak.afdeling.kebunId } }));
+  // Penugasan PIC auditee: rantai unit terkait (paling spesifik dulu) —
+  // logika bersama dipakai juga oleh backfill temuan (lihat src/lib/temuan-auto.ts)
+  const auditee = await pilihPicAuditee({
+    barakId: barak.id,
+    namaBarak: barak.nama,
+    afdelingId: barak.afdelingId,
+    kebunId: barak.afdeling.kebunId,
+    estateId: barak.afdeling.kebun.estateId,
+  });
 
   // Nomor temuan berikutnya = angka TERBESAR yang ada + 1 (bukan count()): setelah
   // ada temuan yang dihapus, count()+1 menabrak kode lama (unique) → 500.
-  const kodeAda = await db.temuan.findMany({ select: { kode: true }, where: { kode: { startsWith: "TND-" } } });
-  let nomorTemuan = kodeAda.reduce((m, t) => {
-    const n = parseInt(t.kode.slice(4), 10);
-    return Number.isFinite(n) && n > m ? n : m;
-  }, 0);
+  let nomorTemuan = await nomorTemuanBerikutnya();
   const items = await db.checklistItem.findMany({ select: { id: true, label: true } });
   const itemSah = new Set(items.map((x) => x.id));
   const labelItem = new Map(items.map((x) => [x.id, x.label]));
@@ -223,7 +213,7 @@ export async function POST(req: Request) {
         target.setDate(target.getDate() + (level <= 2 ? 7 : 14));
         nomorTemuan++;
         temuanRows.push({
-          kode: `TND-${String(nomorTemuan).padStart(3, "0")}`,
+          kode: kodeTemuan(nomorTemuan),
           inspeksiId: insp.id, barakId, afdelingId: barak.afdelingId, itemId: t.itemId,
           uraian: t.uraian.trim().slice(0, 2000), level,
           mitigasiDarurat: level >= 3 ? t.mitigasiDarurat?.trim() || null : null,
@@ -248,7 +238,7 @@ export async function POST(req: Request) {
         target.setDate(target.getDate() + 7); // Level 2 → SLA maks 7 hari
         nomorTemuan++;
         temuanRows.push({
-          kode: `TND-${String(nomorTemuan).padStart(3, "0")}`,
+          kode: kodeTemuan(nomorTemuan),
           inspeksiId: insp.id, barakId, afdelingId: barak.afdelingId, itemId: r.itemId,
           uraian: (r.catatan?.trim() || `${label}: kondisi MERAH (tidak layak) — perlu tindak lanjut perbaikan`).slice(0, 2000),
           level: 2,
