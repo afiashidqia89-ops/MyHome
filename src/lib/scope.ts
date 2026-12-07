@@ -65,11 +65,23 @@ export async function muatScope(me: SessionUser): Promise<Scope> {
     return kosong;
   }
 
-  // Resolusi top-down: estate -> kebun -> afdeling -> barak
-  const estateEksplisit = new Set(rows.map((r) => r.estateId).filter(Boolean) as string[]);
-  const kebunEksplisit = new Set(rows.map((r) => r.kebunId).filter(Boolean) as string[]);
-  const afdEksplisit = new Set(rows.map((r) => r.afdelingId).filter(Boolean) as string[]);
-  const barakEksplisit = new Set(rows.map((r) => r.barakId).filter(Boolean) as string[]);
+  // PERBAIKAN PENTING — resolusi PER BARIS ke unit PALING SPESIFIK.
+  // Satu baris binding menyimpan juga path induknya sebagai konteks tampilan
+  // (cth. baris lama format seed: {kebunId: KB1, afdelingId: AF1}). Dulu SEMUA
+  // id di baris dianggap binding terpisah, sehingga binding afdeling AF1 ikut
+  // melebar ke SELURUH kebun KB1 (auditee afdeling I bisa menindaklanjuti
+  // temuan afdeling II/III — salah unit). Kini hanya id paling spesifik di
+  // tiap baris yang dihitung sebagai unit terikat; id induknya murni konteks.
+  const estateEksplisit = new Set<string>();
+  const kebunEksplisit = new Set<string>();
+  const afdEksplisit = new Set<string>();
+  const barakEksplisit = new Set<string>();
+  for (const r of rows) {
+    if (r.barakId) barakEksplisit.add(r.barakId);
+    else if (r.afdelingId) afdEksplisit.add(r.afdelingId);
+    else if (r.kebunId) kebunEksplisit.add(r.kebunId);
+    else if (r.estateId) estateEksplisit.add(r.estateId);
+  }
 
   const kebunIds = new Set(kebunEksplisit);
   if (estateEksplisit.size) {
@@ -89,14 +101,16 @@ export async function muatScope(me: SessionUser): Promise<Scope> {
     bawah.forEach((b) => barakIds.add(b.id));
   }
 
-  // Konteks tampilan ke atas: induk dari perumahan tunggal tetap muncul di form
+  // Konteks tampilan ke atas: induk dari unit terikat tetap muncul di form
+  // (master data menampilkan path lengkap) — TIDAK memperluas barakIds yang
+  // sudah dihitung di atas.
   if (barakEksplisit.size) {
     const induk = await db.barak.findMany({ where: { id: { in: [...barakEksplisit] } }, include: { afdeling: true } });
     induk.forEach((b) => afdelingIds.add(b.afdelingId));
-    if (afdelingIds.size) {
-      const ks = await db.afdeling.findMany({ where: { id: { in: [...afdelingIds] } } });
-      ks.forEach((a) => kebunIds.add(a.kebunId));
-    }
+  }
+  if (afdelingIds.size) {
+    const ks = await db.afdeling.findMany({ where: { id: { in: [...afdelingIds] } } });
+    ks.forEach((a) => kebunIds.add(a.kebunId));
   }
   const estateIds = new Set(estateEksplisit);
   if (kebunIds.size) {

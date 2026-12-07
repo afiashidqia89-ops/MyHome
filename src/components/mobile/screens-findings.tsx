@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useStore, namaAfdeling, namaBarak } from "@/lib/store";
 import { api } from "@/lib/api";
 import { qk, useInspeksi, useRefresh, useTemuan } from "@/lib/queries";
-import { fmtKoor, fmtTanggal, fmtTanggalWaktu, kartuStatus } from "@/lib/utils-rl";
+import { fmtKoor, fmtTanggal, fmtTanggalWaktu, kartuStatus, kartuStatusDenganPerbaikan } from "@/lib/utils-rl";
 import { lokasiSaatIni } from "@/lib/perangkat";
 import { ScreenHeader } from "@/components/mobile/frame";
 import { KameraBawaan } from "@/components/mobile/kamera";
@@ -342,11 +342,16 @@ function DaftarRiwayat() {
               <p className="mt-0.5 text-[12px] text-slate-500">{fmtTanggal(i.tanggal)} • {namaBarak(i.barakId)} • {namaAfdeling(i.afdelingId)}</p>
               <p className="text-[11px] text-slate-400">Auditor: {auditor?.nama ?? "-"} ({i.picLabel}){tnd.length ? ` • ${tnd.length} temuan` : ""}</p>
               <div className="mt-1.5 flex gap-1.5">
-                {(master?.kartu ?? []).map((k) => (
-                  <span key={k.id} className={cn("flex h-5 w-9 items-center justify-center rounded text-[11px] font-bold text-white", kartuStatus(i, k.id) === "H" ? "bg-green-600" : kartuStatus(i, k.id) === "M" ? "bg-red-600" : "bg-slate-300")}>
-                    {k.id.replace("KMS-0", "K")}
-                  </span>
-                ))}
+                {(master?.kartu ?? []).map((k) => {
+                  // Kartu ikut kembali HIJAU bila semua temuan kartu ini sudah
+                  // ditutup & diverifikasi (selaras portal web & rekap Kamishibai)
+                  const { st } = kartuStatusDenganPerbaikan(i, k.id, findings);
+                  return (
+                    <span key={k.id} className={cn("flex h-5 w-9 items-center justify-center rounded text-[11px] font-bold text-white", st === "H" ? "bg-green-600" : st === "M" ? "bg-red-600" : "bg-slate-300")}>
+                      {k.id.replace("KMS-0", "K")}
+                    </span>
+                  );
+                })}
                 <ChevronRight className="ml-auto h-4 w-4 self-center text-slate-300" />
               </div>
             </button>

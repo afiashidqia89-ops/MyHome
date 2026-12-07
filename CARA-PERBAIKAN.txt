@@ -1,0 +1,107 @@
+============================================================
+MyHome — PERBAIKAN FOLLOW UP TEMUAN (paket ke-3)
+Tanggal: 7 Desember 2026
+============================================================
+
+KELUHAN ANDA
+"Masih tetap sama — hasil temuan auditor tidak bisa di follow up /
+diverifikasi auditee."
+
+HASIL PENELUSURAN LANGSUNG DI REPO
+Saya cek langsung repo GitHub (origin/main). Perbaikan paket sebelumnya
+SUDAH masuk ke repo (bisaFollowUp, api.ts, layar Follow Up, tombol web).
+Alur API diuji ulang dari ujung ke ujung dengan kode terbaru: BERFUNGSI.
+Namun ditemukan 3 penyebab nyata mengapa di perangkat/akun Anda hasilnya
+"tetap sama":
+
+  1) APK MEMUAT KODE DARI BUNDLE LOKAL DI DALAM APK — BUKAN DARI SERVER.
+     capacitor.config.ts: WebView memuat folder www/ yang dibundel saat
+     build APK. Artinya: sehebat apapun perbaikan di repo, APK lama di HP
+     TETAP memakai kode lama. Perbaikan paket lama (kirim bukti langsung
+     ke server saat online) TIDAK AKTIF di APK Anda bila APK belum
+     di-build ulang. INI PENYEBAB UTAMA "masih tetap sama".
+
+  2) DATA LAMA: item MERAH pada pemeriksaan LAMA tidak punya baris temuan.
+     Fitur "item merah otomatis jadi temuan" hanya bekerja untuk
+     pemeriksaan BARU yang disimpan SETELAH kode baru aktif. Pemeriksaan
+     lama di database produksi yang item merahnya belum punya temuan
+     tidak pernah muncul di daftar follow up. Kini ada BACKFILL otomatis.
+
+  3) BUG SCOPE BINDING: satu baris binding lama menyimpan path lengkap
+     {kebunId, afdelingId}. Server dulu menganggap kebunId sebagai
+     binding terpisah → binding Afdeling I melebar ke SELURUH kebun.
+     Kini resolusi per baris ke unit paling spesifik (auditee afdeling
+     hanya melihat/menindaklanjuti afdelingnya; binding kebun tetap
+     melihat seluruh kebun).
+
+FILE YANG DIUBAH (7 file — 6 perubahan + 1 file baru)
+  src/lib/types.ts                            → deklarasi scope pada MasterData (wajib agar build lolos)
+  src/lib/scope.ts                            → resolusi binding per baris paling spesifik
+  src/lib/temuan-auto.ts                      → BARU: helper PIC+kode bersama & backfill item merah terlewat
+  src/app/api/inspeksi/route.ts               → refactor memakai helper bersama (perilaku sama)
+  src/app/api/temuan/route.ts                 → GET memanggil backfill temuan merah terlewat
+  src/app/api/temuan/[id]/verifikasi/route.ts → cakupan verifikasi ikut binding aktif
+  src/components/mobile/screens-findings.tsx  → kartu di Riwayat APK ikut kembali HIJAU saat temuan ditutup
+
+CARA INSTALL — KODE SUDAH DI-PUSH LANGSUNG KE REPO (main)
+  A. SERVER (backend + portal web)
+     1. Semua perbaikan sudah di-commit & di-push ke origin/main oleh
+        asisten (commit "Fix follow-up temuan: backfill item merah, scope
+        binding, verifikasi"). Tidak perlu ekstrak ZIP lagi.
+     2. Jika server di Vercel dan terhubung GitHub, deploy berjalan
+        otomatis setelah push. Kalau tidak: Vercel → Deploy ulang
+        (Redeploy). Kalau server LAN: git pull + npm install + build +
+        restart server.
+     3. Cek: buka portal web → login auditee → temuan dari pemeriksaan
+        auditor kini bertombol "Kirim Bukti Perbaikan".
+
+  B. APK (HP) — TIDAK BOLEH DILEWATI
+     1. GitHub repo → tab Actions → workflow "Build APK" → pastikan ada
+        run baru otomatis setelah push (atau klik "Run workflow" manual).
+     2. Tunggu selesai → unduh APK hasil run terbaru (Artifacts /
+        Release) → INSTALL DI HP (timpa APK lama).
+     3. Buka aplikasi → login auditee → menu "Follow Up" di navigasi
+        bawah → temuan auditor muncul → kirim bukti perbaikan.
+     Tanpa langkah B, HP masih menjalankan kode lama dan keluhan
+     "tetap sama" akan berulang.
+
+YANG OTOMATIS TERJADI SETELAH INSTALL
+  • Saat daftar temuan dibuka (apapun perannya), server memeriksa
+    pemeriksaan yang punya item MERAH tanpa temuan (maks 150 pemeriksaan
+    terakhir, sekali per 60 detik) dan membuatkan temuannya otomatis
+    dengan status OPEN + PIC dari unit terkait. Data lama langsung
+    muncul sebagai tugas follow up tanpa input manual.
+  • Level temuan otomatis = 2 (Swakelola Internal, SLA 7 hari).
+  • Kartu Kamishibai (web Rekap, web Detail, Riwayat APK) kembali HIJAU
+    otomatis saat semua temuan kartu tersebut CLOSED.
+
+CATATAN PENTING TENTANG STATUS MERAH → HIJAU
+  Status merah pada kartu TIDAK diubah langsung di database — kartu
+  menjadi hijau karena semua temuan pada kartu itu berstatus CLOSED
+  (hasil verifikasi auditor). Alurnya:
+    item merah → temuan otomatis OPEN → auditee kirim bukti
+    → SUBMITTED → auditor "Verifikasi & Tutup" → CLOSED → kartu HIJAU.
+
+HASIL UJI (sandbox, kode paket ini — uji terakhir 7 Des 2026)
+  1. budi simpan pemeriksaan BARU (PRM-20261207-3C8VZ) dengan 2 item
+     MERAH dan daftar temuan KOSONG → otomatis dibuat 2 temuan
+     (TND-016, TND-017) status OPEN + PIC auditee unit terkait.
+  2. fauzi (auditee Afdeling I) → GET temuan → semua bertanda bisa di-
+     follow up (termasuk hasil backfill pemeriksaan lama TND-014/015)
+     → kirim bukti TND-016 → SUBMITTED.
+  3. budi (auditor) → Verifikasi TND-016 → CLOSED. Kartu terkait siap
+     kembali HIJAU di web Rekap/Detail & Riwayat APK.
+  4. ujiauditeeaf1 (binding hanya AF1) → hanya melihat temuan Afdeling
+     I; temuan afdeling lain → 403.
+  Tidak ada perubahan skema database (tidak perlu migrasi).
+
+BILA SETELAH KEDUA LANGKAH MASIH BERMASALAH
+  1. Pastikan APK yang terpasang adalah hasil build TERBARU (nomor
+     versi di menu Data/Pengaturan).
+  2. Login auditee → menu Follow Up → seharusnya muncul daftar temuan.
+     Kalau kosong: buka portal web → Detail Pemeriksaan → buka detail
+     pemeriksaan yang merah → berapa temuan yang terlihat?
+  3. Kirimkan: (a) versi aplikasi di HP, (b) tanggal/waktu pemeriksaan
+     yang item merahnya tidak bisa difollow up, (c) akun auditee yang
+     dipakai — agar saya bisa telusuri persis di data Anda.
+============================================================

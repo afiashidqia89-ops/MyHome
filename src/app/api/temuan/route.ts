@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { muatScope } from "@/lib/scope";
+import { isiTemuanMerahTerlewat } from "@/lib/temuan-auto";
 import type { Prisma } from "@prisma/client";
 
 export const runtime = "nodejs";
@@ -49,6 +50,11 @@ export async function GET(req: Request) {
   const status = url.searchParams.get("status");
 
   const scope = await muatScope(me);
+  // BACKFILL: inspeksi LAMA yang item MERAH-nya belum punya temuan → buatkan
+  // temuannya otomatis (idempoten, throttle 60 detik). Tanpa ini, temuan dari
+  // pemeriksaan yang dibuat SEBELUM fitur "item merah otomatis jadi temuan"
+  // tidak pernah muncul di daftar follow up auditee.
+  await isiTemuanMerahTerlewat(scope);
   const where: Prisma.TemuanWhereInput = {};
   if (me.role === "AUDITEE") {
     // AUDITEE: temuan yang ditugaskan kepadanya ATAU temuan pada unit tempat

@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { badRequest, forbidden, getSessionUser, unauthorized } from "@/lib/auth";
+import { muatScope } from "@/lib/scope";
 
 export const runtime = "nodejs";
 
@@ -17,11 +18,12 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params;
   const temuan = await db.temuan.findUnique({ where: { id } });
   if (!temuan) return badRequest("Temuan tidak ditemukan");
-  if (me.role === "AUDITOR" && me.kebunId && temuan.barakId) {
-    const barak = await db.barak.findUnique({ where: { id: temuan.barakId }, include: { afdeling: true } });
-    if (barak && barak.afdeling.kebunId !== me.kebunId) {
-      return forbidden("Temuan berada di luar kebun tempat Anda terdaftar");
-    }
+  // Cakupan verifikasi mengikuti BINDING aktif user (estate/kebun/afdeling/
+  // perumahan) — bukan kolom lama kebunId yang bisa tidak sinkron bila admin
+  // mengubah binding setelah akun dibuat.
+  const scope = await muatScope(me);
+  if (!scope.semua && !scope.barakIds.has(temuan.barakId)) {
+    return forbidden("Temuan berada di luar unit tempat Anda terdaftar");
   }
   if (temuan.status !== "SUBMITTED" && temuan.status !== "VERIFIED") {
     return badRequest("Temuan belum memiliki bukti perbaikan untuk diverifikasi");

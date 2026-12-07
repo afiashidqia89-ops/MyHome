@@ -191,6 +191,11 @@ export interface SessionUser {
 
 export interface MasterData {
   scopeKebunId: string | null;
+  /** Scope binding LENGKAP hasil resolusi server (dipakai penjaga sisi klien).
+   *  Opsional: cache offline lama / pra-login bisa tidak membawanya. */
+  scopeSemua?: boolean;
+  scopeKebunIds?: string[];
+  scopeBarakIds?: string[];
   periodeAktif: string;
   estates: Estate[];
   kebuns: Kebun[];
