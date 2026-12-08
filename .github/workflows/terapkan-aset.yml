@@ -1,0 +1,55 @@
+# ============================================================
+# MyHome — Terapkan aset brand (ikon, splash, sampul login) +
+# pelengkap rename RumahLayak -> MyHome.
+#
+# Script scripts/apk/gambar-aset.py MERENDER file biner (ikon/splash/
+# sampul) secara deterministik dari kode, sehingga repo tidak perlu
+# menyimpan PNG berukuran besar — file biner di-commit otomatis di sini.
+#
+# Dipicu: push ke main yang menyentuh script ini / workflow ini,
+# atau manual lewat tombol "Run workflow".
+# ============================================================
+name: Terapkan aset brand MyHome
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/apk/gambar-aset.py"
+      - ".github/workflows/terapkan-aset.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: terapkan-aset
+  cancel-in-progress: false
+
+jobs:
+  aset:
+    name: Render ikon/splash/sampul + rename, lalu commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang Pillow
+        run: python3 -m pip install --quiet --disable-pip-version-check pillow
+
+      - name: Render aset & terapkan rename
+        run: python3 scripts/apk/gambar-aset.py
+
+      - name: Commit & push bila ada perubahan
+        run: |
+          git config user.name "github-actions-bot"
+          git config user.email "41898282+github-actions-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan — lewati commit."
+          else
+            git commit -m "MyHome: sampul login gambar perumahan, ikon & splash baru, rename lengkap"
+            git push
+          fi
