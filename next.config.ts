@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   // sandbox/self-host → "standalone"
   output: bangunWww ? "export" : process.env.VERCEL ? undefined : "standalone",
   images: bangunWww ? { unoptimized: true } : undefined,
+  // exceljs (pembuat XLSX dengan foto ter-embed) jangan di-bundle webpack
+  serverExternalPackages: ["exceljs"],
   typescript: {
     ignoreBuildErrors: true,
   },
