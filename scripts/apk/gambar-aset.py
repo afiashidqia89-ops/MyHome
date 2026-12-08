@@ -3,11 +3,17 @@
 # MyHome — Renderer aset brand + pelengkap rename (GitHub Actions).
 #
 # Menghasilkan file BINER secara deterministik dari kode:
-#   - assets/icon.png        1024x1024  (sumber ikon launcher APK —
+#   - assets/icon.png        1024x1024  (sumber ikon launcher APK lama —
 #                             dipakai @capacitor/assets di workflow Build APK)
+#   - assets/icon-foreground.png  1024x1024 RGBA  (lapis DEPAN ikon adaptif
+#                             Android — motif di dalam zona aman 66/108,
+#                             latar transparan; launcher memotong LINGKARAN
+#                             rapi di semua HP Android 8+)
+#   - assets/icon-background.png  1024x1024 RGB   (lapis BELAKANG ikon adaptif)
 #   - assets/splash.png      2732x2732  (sumber splash screen APK)
 #   - public/icon-512.png    ikon web/PWA (sudut membulat)
 #   - public/icon-192.png    idem
+#   - public/icon-maskable-512.png  ikon maskable PWA (motif di zona aman 80%)
 #   - www/icon-192.png       ikon shell APK (salinan 192)
 #
 # Sampul login (public/login-cover.svg) adalah file SVG statis yang
@@ -85,13 +91,12 @@ def garis_dengan_ujung_bulat(d, titik, warna, lebar):
 
 # ---------------- ikon (geometri = logo.svg) ----------------
 
-def gambar_motif(ukuran):
-    """Rumah emas + cincin di atas gradien hijau emerald."""
+def lapis_motif(ukuran):
+    """Lapisan MOTIF saja (cincin + palem + rumah) di atas transparan.
+    Geometri sama dengan logo.svg (viewBox 512). Ukuran bebas —
+    semua koordinat diskalakan k = ukuran/512."""
     S = ukuran
-    k = S / 512  # skala dari koordinat viewBox 512
-    im = gradien_vertikal((S, S), HIJAU_ATAS, HIJAU_TENGAH, HIJAU_BAWAH, 0.55)
-    glow_radial(im, (256 * k, 238 * k), 185 * k, HIJAU_GLOW, kekuatan=0.5)
-
+    k = S / 512
     lapis = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(lapis)
 
@@ -124,8 +129,33 @@ def gambar_motif(ukuran):
     d.rounded_rectangle([274 * k, 268 * k, 309 * k, 299 * k], radius=5 * k, fill=HIJAU_JENDELA + (255,))
     # pintu
     d.rounded_rectangle([241 * k, 292 * k, 271 * k, 348 * k], radius=7 * k, fill=EMAS_MUDA + (255,))
+    return lapis
 
-    return Image.alpha_composite(im.convert("RGBA"), lapis)
+
+def latar_gradien(ukuran):
+    """Latar gradien hijau + glow — dipakai ikon utama, ikon adaptif, maskable."""
+    S = ukuran
+    k = S / 512
+    im = gradien_vertikal((S, S), HIJAU_ATAS, HIJAU_TENGAH, HIJAU_BAWAH, 0.55)
+    glow_radial(im, (256 * k, 238 * k), 185 * k, HIJAU_GLOW, kekuatan=0.5)
+    return im
+
+
+def motif_ditengah(ukuran, skala):
+    """Lapisan motif di-skala `skala` (relatif koordinat 512) lalu dipotong &
+    dipusatkan di kanvas `ukuran`. Menggambar di 512*skala agar rasio motif
+    TIDAK ikut membesar bersama kanvas, lalu crop tengah — sisa di luar gambar
+    jadi transparan (padding aman)."""
+    S = int(512 * skala)
+    lapis = lapis_motif(S)
+    kotak = ((S - ukuran) // 2, (S - ukuran) // 2)
+    return lapis.crop((kotak[0], kotak[1], kotak[0] + ukuran, kotak[1] + ukuran))
+
+
+def gambar_motif(ukuran):
+    """Rumah emas + cincin di atas gradien hijau emerald."""
+    im = latar_gradien(ukuran).convert("RGBA")
+    return Image.alpha_composite(im, lapis_motif(ukuran))
 
 
 def sudut_membulat(im, radius_persen=0.225):
@@ -157,9 +187,18 @@ def font_wordmark(ukuran):
 # ---------------- tulis semua aset ----------------
 
 def tulis_aset():
-    # ikon launcher 1024 (full-bleed, sumber @capacitor/assets)
+    # ikon launcher 1024 (full-bleed, sumber ikon lama @capacitor/assets)
     ikon1024 = gambar_motif(1024).convert("RGB")
     ikon1024.quantize(colors=96, method=Image.MEDIANCUT, dither=Image.NONE).save(AKAR / "assets/icon.png", optimize=True)
+
+    # ikon ADAPTIF Android (lingkaran benar di semua launcher Android 8+)
+    #   - foreground: motif di dalam zona aman 66/108 = 61% → radius aman
+    #     312px (kanvas 1024). Radius konten motif ~155 (koordinat 512) →
+    #     skala 1.85 → radius 287px, di dalam zona aman & lingkar terlihat.
+    #   - background: gradien hijau penuh (full-bleed)
+    depan = motif_ditengah(1024, 1.85)
+    depan.save(AKAR / "assets/icon-foreground.png", optimize=True)
+    latar_gradien(1024).save(AKAR / "assets/icon-background.png", optimize=True)
 
     # ikon web (sudut membulat) 512 & 192
     i512q = sudut_membulat(gambar_motif(512)).quantize(colors=128, method=Image.FASTOCTREE, dither=Image.NONE)
@@ -167,6 +206,14 @@ def tulis_aset():
     i192q = sudut_membulat(gambar_motif(192)).quantize(colors=128, method=Image.FASTOCTREE, dither=Image.NONE)
     i192q.save(AKAR / "public/icon-192.png", optimize=True)
     i192q.save(AKAR / "www/icon-192.png", optimize=True)
+
+    # ikon maskable PWA (dipakai manifest.webmanifest "purpose": "maskable")
+    # motif di dalam zona aman lingkaran 80% → radius aman 205px (kanvas 512);
+    # skala 1.28 → radius konten ~198px, utuh saat launcher memotong lingkaran
+    mask512 = latar_gradien(512).convert("RGBA")
+    mask512 = Image.alpha_composite(mask512, motif_ditengah(512, 1.28)).convert("RGB")
+    mask512.quantize(colors=128, method=Image.FASTOCTREE, dither=Image.NONE).save(
+        AKAR / "public/icon-maskable-512.png", optimize=True)
 
     # splash
     S = 2732
@@ -182,8 +229,9 @@ def tulis_aset():
     splash.quantize(colors=64, method=Image.MEDIANCUT, dither=Image.NONE).save(AKAR / "assets/splash.png", optimize=True)
 
     print("Aset selesai:")
-    for p in ["assets/icon.png", "assets/splash.png", "public/icon-512.png",
-              "public/icon-192.png", "www/icon-192.png"]:
+    for p in ["assets/icon.png", "assets/icon-foreground.png", "assets/icon-background.png",
+              "assets/splash.png", "public/icon-512.png", "public/icon-192.png",
+              "public/icon-maskable-512.png", "www/icon-192.png"]:
         f = AKAR / p
         print(f"  {p}: {f.stat().st_size // 1024} KB")
 
