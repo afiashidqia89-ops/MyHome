@@ -16,7 +16,6 @@ Sistem pemeriksaan kelayakan perumahan & fasilitas karyawan (Kamishibai Digital)
 | Mobile | Capacitor 8 (APK Android) — WebView shell ke server Vercel; konfigurasi server lewat "Set IP" di layar login; **build otomatis via GitHub Actions, versi APK naik tiap build** — panduan: DEPLOY.md §6.9 |
 | Branding | Nama & ikon aplikasi (ikon 192/512 web, launcher APK, splash) tinggal tukar file: `public/icon-192.png`, `public/icon-512.png`, `assets/icon.png`, `assets/splash.png` — panduan: DEPLOY.md §6.10 |
 | Ekspor | XLSX & JSON server-side (`/api/export/*`) |
-| Backend OpenCode | Vercel Serverless (`/api/opencode.ts`) + Neon PostgreSQL + Groq LLM — Hermes agent bisa terhubung & inference offline-first |
 
 ## Mulai cepat (sandbox/demo)
 
@@ -37,16 +36,13 @@ prisma/seed.ts                  # seed data demo (kartu, 27 item, matriks, pengg
 src/lib/data.ts                 # sumber data master demo + tipe
 src/lib/auth.ts                 # JWT, bcrypt, RBAC, rate-limit login
 src/lib/scope.ts                # resolusi binding pengguna → scope data
-src/lib/db.ts                   # (BARU) Neon PostgreSQL connection pool
 src/app/api/…                   # REST API (auth, inspeksi, temuan, master, export, health)
-src/app/api/opencode.ts         # (BARU) Backend OpenCode — register agent + chat + forward Groq
 src/components/web|mobile       # UI portal web & layar APK
 capacitor.config.ts             # konfigurasi APK (isi server.url = domain Vercel)
 www/                            # shell web statis APK (jembatan ke server)
 .github/workflows/build-apk.yml  # build APK otomatis di Actions (versi naik tiap build)
 scripts/deploy/                 # penerapan: Neon, porting data, generator skema Postgres
 vercel.json                     # buildCommand Vercel (schema Postgres + prisma db push otomatis)
-schema.sql                      # (BARU) OpenCode database schema (OpenCodeAgent, OpenCodeChat)
 ```
 
 ## Deployment
