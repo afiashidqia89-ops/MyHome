@@ -13,8 +13,28 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+// ---------- OpenCode Backend ----------
+model OpenCodeAgent {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  key       String   @unique
+  status    String   @default("OFFLINE") // ONLINE | OFFLINE
+  lastSeen  DateTime @default(now())
+  createdAt DateTime @default(now())
+}
+
+model OpenCodeChat {
+  id        String   @id @default(cuid())
+  role      String   // user | assistant | system
+  content   String
+  agentId   String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 // ---------- Struktur organisasi (binding user -> kebun) ----------
