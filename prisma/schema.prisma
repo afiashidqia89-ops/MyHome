@@ -60,7 +60,7 @@ model Barak {
   afdelingId String
   nama       String
   tipe       String
-  kapasitas  Int
+  kapasitas  Int? // kapasitas penghuni OPSIONAL — kosong (NULL) bila tidak diisi saat pendaftaran/impor
   lat        Float? // koordinat opsional — kosong bila tidak diisi saat pendaftaran
   lng        Float?
   afdeling   Afdeling      @relation(fields: [afdelingId], references: [id])
