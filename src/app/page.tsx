@@ -127,10 +127,6 @@ function WebLogin() {
               <p className="text-[10.5px] text-gold">Portal Web — Kamishibai Emplasemen</p>
             </div>
           </div>
-          <div className="absolute inset-x-6 bottom-6">
-            <p className="text-[14px] font-bold leading-tight text-white">Gerbang Perumahan &amp; Fasilitas Emplasemen</p>
-            <p className="mt-1 text-[10.5px] leading-relaxed text-white/85">Rumah karyawan, pos keamanan, dan lingkungan asri — objek utama pemeriksaan berkala MyHome.</p>
-          </div>
         </div>
 
         {/* ---- PANEL FORM ---- */}
@@ -161,9 +157,6 @@ function WebLogin() {
             </Button>
           </div>
 
-          <p className="mt-5 rounded-xl bg-slate-50 p-3 text-[10.5px] leading-relaxed text-slate-500">
-            Akses otomatis mengikuti <b>peran</b> (AUDITOR / AUDITEE / ADMIN) dan <b>binding unit</b> yang ditetapkan admin saat pendaftaran. Lupa sandi? Hubungi admin kebun / IT corporate.
-          </p>
         </div>
       </div>
     </div>
