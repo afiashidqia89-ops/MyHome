@@ -287,7 +287,9 @@ export async function GET(req: Request) {
         // Thumbnail foto (diperkecil dengan sharp agar file xlsx tetap ringkas)
         const buf = await bufferFoto(f.dataUrl);
         if (buf) {
-          const idImg = wb.addImage({ buffer: buf, extension: "jpeg" });
+          // Cast: tipe Buffer dari @types/bun vs exceljs sedikit berbeda deklarasi
+          // (runtime identik — Uint8Array) — aman untuk addImage.
+          const idImg = wb.addImage({ buffer: buf as unknown as Parameters<typeof wb.addImage>[0]["buffer"], extension: "jpeg" });
           wsf.addImage(idImg, { tl: { col: 9, row: barisFoto - 1 }, ext: { width: 120, height: 90 } });
           wsf.getRow(barisFoto).height = 92;
         } else {
