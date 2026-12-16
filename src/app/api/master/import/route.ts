@@ -100,6 +100,7 @@ export async function POST(req: Request) {
     afdelingBaru: 0,
     perumahanBaru: 0,
     dilewati: 0,
+    dilewatiKosong: 0,
     gagal: 0,
     errors: [] as { baris: number; pesan: string }[],
   };
@@ -112,8 +113,18 @@ export async function POST(req: Request) {
     const afdNama = bersih(ambil(row, "AFDELING"));
     const perumNama = bersih(ambil(row, "PERUMAHAN"));
 
-    // Baris kosong total → lewati diam-diam
-    if (!estateNama && !kebunNama && !afdNama && !perumNama) continue;
+    // Baris tanpa Perumahan & tanpa data pelengkap (TIPE/KAPASITAS/LAT/LNG)
+    // → bukan baris data: dilewati, tidak dihitung gagal. Menangani baris
+    //   kosong total maupun sisa hierarki Estate/Kebun/Afdeling yang ikut
+    //   terbawa di bawah data asli (bisa ribuan baris sisa format Excel).
+    const tipeStr = bersih(ambil(row, "TIPE"));
+    const kapCek = angka(ambil(row, "KAPASITAS"));
+    const latStr = bersih(ambil(row, "LAT"));
+    const lngStr = bersih(ambil(row, "LNG"));
+    if (!perumNama && !tipeStr && kapCek === null && !latStr && !lngStr) {
+      hasil.dilewatiKosong++;
+      continue;
+    }
 
     const kurang = [
       !estateNama && "ESTATE", !kebunNama && "KEBUN",
@@ -192,7 +203,7 @@ export async function POST(req: Request) {
     data: {
       userId: me.id,
       aktor: me.nama,
-      aksi: `Impor XLSX data master "${file.name}": ${hasil.barisTerbaca} baris — ${hasil.perumahanBaru} perumahan, ${hasil.afdelingBaru} afdeling, ${hasil.kebunBaru} kebun, ${hasil.estateBaru} estate baru${hasil.dilewati ? `, ${hasil.dilewati} dilewati` : ""}${hasil.gagal ? `, ${hasil.gagal} gagal` : ""}`,
+      aksi: `Impor XLSX data master "${file.name}": ${hasil.barisTerbaca} baris — ${hasil.perumahanBaru} perumahan, ${hasil.afdelingBaru} afdeling, ${hasil.kebunBaru} kebun, ${hasil.estateBaru} estate baru${hasil.dilewati ? `, ${hasil.dilewati} dilewati` : ""}${hasil.dilewatiKosong ? `, ${hasil.dilewatiKosong} baris tanpa perumahan dilewati` : ""}${hasil.gagal ? `, ${hasil.gagal} gagal` : ""}`,
     },
   });
 
