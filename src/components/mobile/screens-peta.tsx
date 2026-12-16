@@ -1,5 +1,4 @@
 "use client";
-import dynamic from "next/dynamic";
 import { useStore } from "@/lib/store";
 import { useInspeksi, useTemuan } from "@/lib/queries";
 import { barakSesuaiBinding, fmtKoor, fmtTanggal, ringkasBinding } from "@/lib/utils-rl";
@@ -7,16 +6,7 @@ import { ScreenHeader } from "@/components/mobile/frame";
 import { ChipStatus, LevelBadge } from "@/components/rl-bits";
 import { MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Loader2 } from "lucide-react";
-
-const PetaMobileKlien = dynamic(() => import("./peta-mobile-klien").then((m) => m.PetaMobileKlien), {
-  ssr: false,
-  loading: () => (
-    <div className="flex h-[280px] w-full items-center justify-center bg-slate-200">
-      <span className="flex items-center gap-2 text-[14px] text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Memuat peta blok...</span>
-    </div>
-  ),
-});
+import { gunakanMuatPeta, PanelPetaStatus } from "@/components/peta-aman";
 
 /** PETA BLOK — fungsi sistem aplikasi cek blok: lihat sebaran titik per afdeling,
  *  status warna hasil audit terakhir, lalu tap titik/daftar untuk mulai inspeksi. */
@@ -24,6 +14,11 @@ export function PetaBlokScreen() {
   const { session, master, setInspectPreselect, setMobileScreen } = useStore();
   const { data: inspections = [] } = useInspeksi(true);
   const { data: findings = [] } = useTemuan(true);
+  // Loader peta tahan-gagal — HOOK harus di atas early return agar urutan hook stabil
+  const peta = gunakanMuatPeta(
+    () => import("./peta-mobile-klien"),
+    (m) => m.PetaMobileKlien!,
+  );
   if (!session) return null;
   const auditor = session.role === "AUDITOR";
   // HANYA perumahan dalam kebun yang terikat pada user (binding) — peta & daftar
@@ -52,7 +47,11 @@ export function PetaBlokScreen() {
           : `${ringkasBinding(session.bindings)} • pantau status perumahan & temuan di unit terikat Anda`}
       />
       <div className="flex-1 overflow-y-auto thin-scroll">
-        <PetaMobileKlien />
+        {peta.Komp ? (
+          <peta.Komp />
+        ) : (
+          <PanelPetaStatus gagal={peta.gagal} cobaLagi={peta.cobaLagi} />
+        )}
 
         <div className="flex items-center justify-center gap-3 py-2 text-[12px] text-slate-600">
           <span className="flex items-center gap-1"><span className="h-3.5 w-3.5 rounded-full bg-[#1F7A41] border-2 border-white shadow" /> H — layak</span>

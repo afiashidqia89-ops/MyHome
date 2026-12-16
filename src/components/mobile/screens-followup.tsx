@@ -160,7 +160,7 @@ export function FollowUpScreen() {
           {daftar.map((f) => (
             <KartuTemuan key={f.id} f={f} onBuka={() => buka(f.id)} />
           ))}
-          {!isLoading && daftar.length > 0 && tab !== "riwayat" && (
+          {!isLoading && daftar.length > 0 && (
             <p className="flex items-center justify-center gap-1 pt-1 text-[11.5px] text-slate-300">
               Tap temuan untuk membuka detail <ChevronRight className="h-3 w-3" />
             </p>

@@ -4,7 +4,7 @@ import { useStore } from "@/lib/store";
 import { api, apiUrl, clearToken, getServerUrl, getToken, normalisasiServerUrl, setServerUrl, setToken, unduhExport } from "@/lib/api";
 import { bacaMasterCache, hapusMasterCache, simpanMasterCache } from "@/lib/master-cache";
 import type { MasterCache } from "@/lib/master-cache";
-import { autoSinkron, bacaKodePerangkat, bacaSinkronTerakhir, bacaSnapshot, hapusAkunSemua, hitungAntrean, jumlahAkunOffline, segarkanAkunOfflineDiam, simpanAkun, simpanKodePerangkat, simpanSnapshot, sinkronAntrean, unduhAkunOffline, verifikasiAkunOffline } from "@/lib/offline";
+import { autoSinkron, bacaKodePerangkat, bacaSinkronTerakhir, bacaSnapshot, hapusAkunSemua, hitungAntrean, jumlahAkunOffline, praMuatModulOffline, segarkanAkunOfflineDiam, simpanAkun, simpanKodePerangkat, simpanSnapshot, sinkronAntrean, unduhAkunOffline, verifikasiAkunOffline } from "@/lib/offline";
 import type { HasilSinkron } from "@/lib/offline";
 import { VERSI_APLIKASI, bandingkanVersi } from "@/lib/version";
 import { cn } from "@/lib/utils";
@@ -44,6 +44,11 @@ export function LoginScreen() {
   const [pw, setPw] = useState("");
   const [kirim, setKirim] = useState(false);
   const [pengaturan, setPengaturan] = useState(false);
+
+  // Pra-muat modul bcrypt & peta SELAGI ONLINE — tanpa ini chunk-nya baru
+  // diunduh saat pertama dipakai (biasanya saat offline) dan login offline /
+  // layar Peta Rumah selalu gagal (ChunkLoadError).
+  useEffect(() => { praMuatModulOffline(); }, []);
 
   const masuk = async (pengguna?: string, sandi?: string) => {
     setKirim(true);
@@ -194,8 +199,24 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
     setUji("jalan");
     try {
       const h = await api.get<{ status: string; database: string; waktu: string }>("/api/health");
+      // ---- OTOMATIS UNDUH DATA MASTER + AKUN (permintaan: "saat pertama set IP
+      //      aplikasi langsung membawa data master & user, lalu bisa dipakai offline") ----
+      // Koneksi berhasil → data langsung di-bundel ke perangkat TANPA perlu menekan
+      // "Unduh Master". Setelah ini login offline & transaksi offline siap dipakai.
       setUji("ok");
-      setInfoUji(`Terhubung ${url} — ${h.database} • ${fmtTanggalWaktu(h.waktu)}`);
+      setInfoUji(`Terhubung ${url} — ${h.database} • mengunduh data master & akun...`);
+      try {
+        const pesan = await unduhMasterInti(url);
+        setUnduh("ok");
+        setInfoUnduh(pesan ?? "");
+        setUji("ok");
+        setInfoUji(`Terhubung ${url} — DATA MASTER + AKUN tersimpan di perangkat. Login & transaksi offline siap dipakai.`);
+      } catch (e) {
+        setUnduh("gagal");
+        setInfoUnduh(`Terhubung, tetapi unduh master gagal: ${(e as Error).message} — tekan "Unduh Master" untuk mencoba lagi.`);
+        setUji("ok");
+        setInfoUji(`Terhubung ${url} — unduh data master gagal (lihat bagian di bawah).`);
+      }
     } catch (e) {
       setUji("gagal");
       setInfoUji(`Gagal terhubung: ${(e as Error).message} — cek IP/port & jaringan`);
@@ -209,27 +230,32 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
     setInfoUji("Memakai server bawaan — tempat aplikasi ini dilayani.");
   };
 
+  /** INTI unduh master + akun — dipakai tombol "Unduh Master" DAN otomatis
+   *  setelah Set IP berhasil. Return pesan ringkas; null bila gagal. */
+  const unduhMasterInti = async (sumber: string): Promise<string | null> => {
+    const res = await fetch(apiUrl("/api/public/master"), { cache: "no-store" }); // endpoint publik, tanpa token
+    const body = (await res.json()) as Record<string, unknown> & { baraks?: unknown[]; afdelings?: unknown[]; checklist?: unknown[] };
+    if (!res.ok) throw new Error((body.error as string) ?? `Gagal (${res.status})`);
+    const ukuran = simpanMasterCache(body as never, sumber);
+    setCache(bacaMasterCache());
+    // Akun semua pengguna untuk login offline (terpisah dari master agar tidak ikut tertimpa)
+    let infoAkun = "";
+    try {
+      const n = await unduhAkunOffline();
+      infoAkun = ` • ${n} akun siap login offline`;
+    } catch (e) {
+      infoAkun = ` • akun login-offline GAGAL diunduh (${(e as Error).message})`;
+    }
+    return `Tersimpan: ${body.baraks?.length ?? 0} perumahan • ${body.afdelings?.length ?? 0} afdeling • ${body.checklist?.length ?? 0} item checklist • ${(ukuran / 1024).toFixed(1)} KB${infoAkun}`;
+  };
+
   const unduhMaster = async () => {
     setUnduh("jalan");
     setInfoUnduh("");
     try {
-      const res = await fetch(apiUrl("/api/public/master"), { cache: "no-store" }); // endpoint publik, tanpa token
-      const body = (await res.json()) as Record<string, unknown> & { baraks?: unknown[]; afdelings?: unknown[]; checklist?: unknown[] };
-      if (!res.ok) throw new Error((body.error as string) ?? `Gagal (${res.status})`);
-      const ukuran = simpanMasterCache(body as never, getServerUrl() ?? "(server bawaan)");
-      setCache(bacaMasterCache());
-      // Akun semua pengguna untuk login offline (terpisah dari master agar tidak ikut tertimpa)
-      let infoAkun = "";
-      try {
-        const n = await unduhAkunOffline();
-        infoAkun = ` • ${n} akun siap login offline`;
-      } catch (e) {
-        infoAkun = ` • akun login-offline GAGAL diunduh (${(e as Error).message})`;
-      }
+      const pesan = await unduhMasterInti(getServerUrl() ?? "(server bawaan)");
       setUnduh("ok");
-      setInfoUnduh(
-        `Tersimpan: ${body.baraks?.length ?? 0} perumahan • ${body.afdelings?.length ?? 0} afdeling • ${body.checklist?.length ?? 0} item checklist • ${(ukuran / 1024).toFixed(1)} KB${infoAkun}`,
-      );
+      setInfoUnduh(pesan ?? "");
     } catch (e) {
       setUnduh("gagal");
       setInfoUnduh(`Gagal mengunduh: ${(e as Error).message}`);
@@ -355,7 +381,7 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
           <p className="mt-1 text-[12.5px] leading-relaxed text-slate-600">
             {cache
               ? <>Cache master: <b>{cache.data.baraks.length} perumahan</b> • {cache.data.afdelings.length} afdeling • {cache.data.checklist.length} item — diunduh {fmtTanggalWaktu(cache.diunduh)}.</>
-              : "Cache master belum ada — unduh agar peta & checklist tetap tampil saat sinyal lemah."}
+              : "Cache master belum ada — simpan IP di atas (otomatis mengunduh) atau tekan Unduh Master."}
           </p>
           <p className="mt-1 text-[12.5px] leading-relaxed text-slate-600">
             {antre > 0
@@ -389,7 +415,7 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
           {garisStatus(infoUnduh, unduh)}
           {garisStatus(infoSink, sink)}
           <p className="mt-1 text-[11.5px] leading-relaxed text-slate-400">
-            Setelah Unduh Master, semua akun terdaftar bisa login walau HP tanpa internet, dan cache master dipakai otomatis bila server tidak terjangkau ({jumlahAkunOffline()} akun tersimpan di HP ini). Pemeriksaan, temuan, tindak lanjut &amp; verifikasi yang dibuat saat offline masuk antrean perangkat dan terkirim otomatis saat online (setelah login / buka aplikasi).
+            Menyimpan ALAMAT SERVER (Set IP) yang terhubung OTOMATIS mengunduh Data Master + daftar akun ke perangkat — tanpa perlu menekan Unduh Master. Setelah itu SEMUA akun terdaftar bisa login walau HP tanpa internet, dan pemeriksaan, temuan, tindak lanjut &amp; verifikasi yang dibuat saat offline masuk antrean perangkat lalu terkirim otomatis saat online ({jumlahAkunOffline()} akun tersimpan di HP ini).
           </p>
         </section>
 

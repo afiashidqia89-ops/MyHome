@@ -293,8 +293,10 @@ export function InspectScreen() {
       const res = await api.post<{ inspeksi: { kode: string }; temuanDibuat: number; offline?: boolean }>("/api/inspeksi", {
         barakId: barak.id,
         picLabel: draft.picLabel,
-        lat: draft.gps.lat,
-        lng: draft.gps.lng,
+        // gpsOk sudah dijamin di guard atas (line "if (!gpsOk) return") —
+        // TS tidak mampu menerima penyempitan lewat variabel boolean.
+        lat: draft.gps!.lat,
+        lng: draft.gps!.lng,
         results,
         temuan: draft.temuan,
       });
