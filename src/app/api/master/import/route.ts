@@ -7,20 +7,36 @@ export const runtime = "nodejs";
 
 // ============================================================
 // POST /api/master/import — unggah XLSX data master (ADMIN)
-// Kolom wajib : ESTATE, KEBUN, AFDELING, PERUMAHAN
-// Kolom opsional: TIPE, KAPASITAS, LAT, LNG (koordinat Perumahan; kosong = tanpa koordinat)
-// Semantik    : upsert per hierarki — baris dengan nama yang
-//               sudah ada dilewati, sehingga impor boleh diulang.
-// Hierarki    : Estate -> Kebun -> Afdeling -> Perumahan (tabel: Barak)
-// Toleransi   : (1) ESTATE/KEBUN/AFDELING kosong mewarisi nilai baris
-//               di atasnya (sel merge / salin-turun ala Excel).
-//               (2) Baris tanpa PERUMAHAN DILEWATI (bukan gagal) —
-//               sekalipun kolom lain terisi; ribuan baris semacam ini
-//               dulu membuat impor "selalu gagal".
+// Kolom wajib   : ESTATE, KEBUN, AFDELING, PERUMAHAN
+// Kolom opsional: TIPE, KAPASITAS, LAT, LNG (koordinat Perumahan)
+//
+// ATURAN BARIS (versi "SEMUA BARIS MASUK" — perbaikan laporan user
+// "setelah upload tidak naik semua datanya", file 4.753 baris):
+//   1. SETIAP baris dianggap SATU Perumahan (rumah).
+//   2. PERUMAHAN terisi → nama = isi kolom.
+//      • Kemunculan pertama yang belum ada di database → dibuat.
+//      • Kemunculan kedua dst. dalam file yang sama (blok kedua/ketiga
+//        dengan nomor rumah sama) → otomatis diberi akhiran "-2", "-3", …
+//      • Nama yang sudah ada di database sebelum impor → dilewati
+//        (impor file yang sama boleh diulang tanpa menduplikasi).
+//   3. PERUMAHAN KOSONG → TIDAK lagi dilewati! Baris tetap diimpor
+//      sebagai rumah tanpa nomor dengan nama otomatis "Rumah-1",
+//      "Rumah-2", … per afdeling (urutan lanjut dari Rumah-N yang
+//      sudah ada di database). Dulu 4.600+ baris seperti ini hilang
+//      karena di-skip sehingga estate/afdeling lain tidak terbentuk.
+//   4. Baris kosong total (tidak ada kolom terisi) → dilewati.
+//   5. ESTATE/KEBUN/AFDELING kosong mewarisi nilai baris di atasnya
+//      (carry-down ala sel merge Excel).
+//
+// KINERJA: semua data direncanakan di memori lalu ditulis MASSAL
+// (createMany per keping) — ribuan baris selesai dalam hitungan detik.
+// Versi lama menulis per baris (query beruntun) sehingga file besar
+// sering melewati batas waktu dan hanya sebagian data yang masuk.
 // ============================================================
 
 const TIPE_DEFAULT = "Perumahan";
 const KOLOM_WAJIB = ["ESTATE", "KEBUN", "AFDELING", "PERUMAHAN"] as const;
+const UKURAN_KEPING = 500; // baris per createMany
 
 function idBaru(prefix: string) {
   return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
@@ -41,6 +57,13 @@ function angka(v: unknown): number | null {
 function ambil(row: Record<string, unknown>, kolom: string): unknown {
   const kunci = Object.keys(row).find((k) => k.trim().toUpperCase() === kolom);
   return kunci === undefined ? undefined : row[kunci];
+}
+
+/** Tulis massal per keping agar aman dari batas parameter database. */
+async function tulisMassal<T>(data: T[], tulis: (keping: T[]) => Promise<unknown>) {
+  for (let i = 0; i < data.length; i += UKURAN_KEPING) {
+    await tulis(data.slice(i, i + UKURAN_KEPING));
+  }
 }
 
 export async function POST(req: Request) {
@@ -82,17 +105,34 @@ export async function POST(req: Request) {
     return badRequest(`Kolom wajib tidak lengkap: ${kurang.join(", ")}. Header yang diharapkan: ${KOLOM_WAJIB.join(", ")}`);
   }
 
-  // Muat data existing ke memori (kunci: indukId + nama lowercase) agar impor cepat & idempoten
+  // ---------- Muat data existing (baca sekali, semua di memori) ----------
   const [estates, kebuns, afdelings, baraks] = await Promise.all([
     db.estate.findMany(),
     db.kebun.findMany(),
     db.afdeling.findMany(),
     db.barak.findMany(),
   ]);
-  const petaEstate = new Map(estates.map((e) => [e.nama.toLowerCase(), e]));
-  const petaKebun = new Map(kebuns.map((k) => [`${k.estateId}|${k.nama.toLowerCase()}`, k]));
-  const petaAfdeling = new Map(afdelings.map((a) => [`${a.kebunId}|${a.nama.toLowerCase()}`, a]));
-  const petaBarak = new Map(baraks.map((b) => [`${b.afdelingId}|${b.nama.toLowerCase()}`, b]));
+
+  // Kandidat induk: gabungan data lama + yang direncanakan baru pada impor ini
+  type Entitas = { id: string; nama: string; baru: boolean };
+  const petaEstate = new Map<string, Entitas>(estates.map((e) => [e.nama.toLowerCase(), { id: e.id, nama: e.nama, baru: false }]));
+  const petaKebun = new Map<string, Entitas>(kebuns.map((k) => [`${k.estateId}|${k.nama.toLowerCase()}`, { id: k.id, nama: k.nama, baru: false }]));
+  const petaAfd = new Map<string, Entitas>(afdelings.map((a) => [`${a.kebunId}|${a.nama.toLowerCase()}`, { id: a.id, nama: a.nama, baru: false }]));
+
+  // Nama Perumahan yang sudah ada di database, per afdeling (kunci normalisasi lowercase)
+  const namaDB = new Map<string, Set<string>>();
+  for (const b of baraks) {
+    const set = namaDB.get(b.afdelingId) ?? new Set<string>();
+    set.add(b.nama.toLowerCase());
+    namaDB.set(b.afdelingId, set);
+  }
+  // Nama yang direncanakan pada impor ini (agar kemunculan kedua tidak bentrok)
+  const namaImpor = new Map<string, Set<string>>();
+
+  // Urutan nama otomatis "Rumah-N" per afdeling: NOMOR URUT BARIS di file
+  // (bukan lanjutan database) — baris ke-k tanpa nomor selalu dipetakan ke
+  // "Rumah-k", sehingga mengunggah ulang file yang sama tidak menduplikasi.
+  const urutRumah = new Map<string, number>();
 
   const hasil = {
     ok: true as const,
@@ -104,15 +144,77 @@ export async function POST(req: Request) {
     kebunBaru: 0,
     afdelingBaru: 0,
     perumahanBaru: 0,
+    rumahOtomatis: 0,
+    rumahBlok: 0,
     dilewati: 0,
     dilewatiKosong: 0,
     gagal: 0,
     errors: [] as { baris: number; pesan: string }[],
   };
 
-  // Carry-down kolom induk: pada file nyata ESTATE/KEBUN/AFDELING sering
-  // berupa sel merge / hanya diisi di baris pertama tiap seksi. Baris
-  // berikutnya mewarisi nilai induk terakhir yang terlihat di atasnya.
+  const gagalkan = (barisKe: number, pesan: string) => {
+    hasil.gagal++;
+    if (hasil.errors.length < 10) hasil.errors.push({ baris: barisKe, pesan });
+    else if (hasil.errors.length === 10) hasil.errors.push({ baris: 0, pesan: "…dan lebih banyak error lainnya (lihat ringkasan)" });
+  };
+
+  // ---------- FASE 1: rencanakan semua baris di memori ----------
+  type BarakPlan = {
+    id: string;
+    afdelingId: string;
+    nama: string;
+    tipe: string;
+    kapasitas: number;
+    lat: number | null;
+    lng: number | null;
+  };
+  const barakPlan: BarakPlan[] = [];
+
+  // Rencanakan (atau temukan) rantai induk Estate › Kebun › Afdeling — tanpa menulis DB
+  const planInduk = (estNama: string, kebNama: string, afdNama: string) => {
+    let estate = petaEstate.get(estNama.toLowerCase());
+    if (!estate) {
+      estate = { id: idBaru("EST"), nama: estNama, baru: true };
+      petaEstate.set(estNama.toLowerCase(), estate);
+      hasil.estateBaru++;
+    }
+    let kebun = petaKebun.get(`${estate.id}|${kebNama.toLowerCase()}`);
+    if (!kebun) {
+      kebun = { id: idBaru("KB"), nama: kebNama, baru: true };
+      petaKebun.set(`${estate.id}|${kebNama.toLowerCase()}`, kebun);
+      hasil.kebunBaru++;
+    }
+    let afd = petaAfd.get(`${kebun.id}|${afdNama.toLowerCase()}`);
+    if (!afd) {
+      afd = { id: idBaru("AF"), nama: afdNama, baru: true };
+      petaAfd.set(`${kebun.id}|${afdNama.toLowerCase()}`, afd);
+      hasil.afdelingBaru++;
+    }
+    return { estate, kebun, afd };
+  };
+
+  const namaSetImpor = (afdId: string) => {
+    const set = namaImpor.get(afdId) ?? new Set<string>();
+    namaImpor.set(afdId, set);
+    return set;
+  };
+
+  /** Cari nama bebas dengan akhiran -2, -3, … untuk rumah bernomor sama (blok berikut). */
+  const namaBlok = (awal: string, afdId: string) => {
+    const setDB = namaDB.get(afdId) ?? new Set<string>();
+    const setImpor = namaSetImpor(afdId);
+    let n = 1;
+    let kandidat = awal;
+    while (setDB.has(kandidat.toLowerCase()) || setImpor.has(kandidat.toLowerCase())) {
+      n++;
+      kandidat = `${awal}-${n}`;
+    }
+    return kandidat;
+  };
+
+  // Status kemunculan pertama per (afdeling|nama) — dasar perilaku idempoten
+  const statusPertama = new Map<string, "buat" | "lewat">();
+
   let carryEstate = "", carryKebun = "", carryAfd = "";
 
   for (let i = 0; i < rows.length; i++) {
@@ -133,8 +235,7 @@ export async function POST(req: Request) {
       continue;
     }
 
-    // Terapkan carry-down untuk induk yang kosong di baris ini, lalu simpan
-    // nilai non-empty sebagai konteks untuk baris-baris sesudahnya.
+    // Carry-down induk kosong (sel merge / salin-turun ala Excel)
     if (!estateNama && carryEstate) estateNama = carryEstate;
     if (!kebunNama && carryKebun) kebunNama = carryKebun;
     if (!afdNama && carryAfd) afdNama = carryAfd;
@@ -142,93 +243,115 @@ export async function POST(req: Request) {
     if (kebunNama) carryKebun = kebunNama;
     if (afdNama) carryAfd = afdNama;
 
-    // PERUMAHAN kosong → bukan baris data Perumahan yang sah: DILEWATI,
-    // bukan gagal — sekalipun kolom pelengkap (TIPE/KAPASITAS/LAT/LNG)
-    // terisi, misal tersalin ke bawah ke seluruh baris. Ribuan baris
-    // semacam ini dulu membuat impor selalu dilaporkan "gagal".
-    if (!perumNama) {
-      hasil.dilewatiKosong++;
-      continue;
-    }
-
     const kurang = [
       !estateNama && "ESTATE", !kebunNama && "KEBUN",
       !afdNama && "AFDELING",
     ].filter(Boolean) as string[];
     if (kurang.length) {
-      hasil.gagal++;
-      hasil.errors.push({ baris: barisKe, pesan: `Kolom wajib kosong: ${kurang.join(", ")} (induk Perumahan)` });
+      gagalkan(barisKe, `Kolom wajib kosong: ${kurang.join(", ")} (induk Perumahan)`);
       continue;
     }
 
-    try {
-      // 1) Estate
-      let estate = petaEstate.get(estateNama.toLowerCase());
-      if (!estate) {
-        estate = await db.estate.create({ data: { id: idBaru("EST"), nama: estateNama } });
-        petaEstate.set(estateNama.toLowerCase(), estate);
-        hasil.estateBaru++;
-      }
+    // Koordinat divalidasi lebih dulu (opsional: kosong → NULL)
+    const koor = bacaKoordinat(ambil(row, "LAT"), ambil(row, "LNG"));
+    if (!koor.ok) {
+      gagalkan(barisKe, koor.error);
+      continue;
+    }
 
-      // 2) Kebun
-      let kebun = petaKebun.get(`${estate.id}|${kebunNama.toLowerCase()}`);
-      if (!kebun) {
-        kebun = await db.kebun.create({ data: { id: idBaru("KB"), estateId: estate.id, nama: kebunNama } });
-        petaKebun.set(`${estate.id}|${kebunNama.toLowerCase()}`, kebun);
-        hasil.kebunBaru++;
-      }
+    const { afd } = planInduk(estateNama, kebunNama, afdNama);
+    const kap = angka(ambil(row, "KAPASITAS"));
+    const tipeFinal = tipeStr || TIPE_DEFAULT;
+    const kapasitasFinal = kap && kap >= 1 ? Math.round(kap) : 16;
 
-      // 3) Afdeling — dibuat tanpa koordinat (koordinat file berlaku untuk Perumahan)
-      let afd = petaAfdeling.get(`${kebun.id}|${afdNama.toLowerCase()}`);
-      if (!afd) {
-        afd = await db.afdeling.create({ data: { id: idBaru("AF"), kebunId: kebun.id, nama: afdNama } });
-        petaAfdeling.set(`${kebun.id}|${afdNama.toLowerCase()}`, afd);
-        hasil.afdelingBaru++;
-      }
-
-      // 4) Perumahan (Barak) — sudah ada → dilewati
-      if (petaBarak.has(`${afd.id}|${perumNama.toLowerCase()}`)) {
+    if (!perumNama) {
+      // === PERUMAHAN KOSONG → rumah tanpa nomor, NAMA OTOMATIS "Rumah-N" ===
+      // N = urutan baris tanpa nomor pada afdeling itu di dalam file ini.
+      const urut = (urutRumah.get(afd.id) ?? 0) + 1;
+      urutRumah.set(afd.id, urut);
+      const nama = `Rumah-${urut}`;
+      const setDB = namaDB.get(afd.id);
+      if (setDB?.has(nama.toLowerCase())) {
+        // Sudah ada dari impor sebelumnya → dilewati (impor boleh diulang)
         hasil.dilewati++;
         continue;
       }
-      const kap = angka(ambil(row, "KAPASITAS"));
-      // Koordinat opsional: kosong → NULL (tidak lagi meminjam koordinat afdeling)
-      const koor = bacaKoordinat(ambil(row, "LAT"), ambil(row, "LNG"));
-      if (!koor.ok) {
-        hasil.gagal++;
-        hasil.errors.push({ baris: barisKe, pesan: koor.error });
+      namaSetImpor(afd.id).add(nama.toLowerCase());
+      barakPlan.push({
+        id: idBaru("B"), afdelingId: afd.id, nama,
+        tipe: tipeFinal, kapasitas: kapasitasFinal, lat: koor.lat, lng: koor.lng,
+      });
+      hasil.rumahOtomatis++;
+      continue;
+    }
+
+    // === PERUMAHAN TERISI ===
+    const kunci = `${afd.id}|${perumNama.toLowerCase()}`;
+    const sudahAdaDB = namaDB.get(afd.id)?.has(perumNama.toLowerCase()) ?? false;
+    const status = statusPertama.get(kunci);
+    if (!status) {
+      // Kemunculan pertama di file ini
+      statusPertama.set(kunci, sudahAdaDB ? "lewat" : "buat");
+      if (sudahAdaDB) {
+        hasil.dilewati++;
         continue;
       }
-      const { lat, lng } = koor;
-      const dibuat = await db.barak.create({
-        data: {
-          id: idBaru("B"),
-          afdelingId: afd.id,
-          nama: perumNama,
-          tipe: bersih(ambil(row, "TIPE")) || TIPE_DEFAULT,
-          kapasitas: kap && kap >= 1 ? Math.round(kap) : 16,
-          lat,
-          lng,
-        },
+      namaSetImpor(afd.id).add(perumNama.toLowerCase());
+      barakPlan.push({
+        id: idBaru("B"), afdelingId: afd.id, nama: perumNama,
+        tipe: tipeFinal, kapasitas: kapasitasFinal, lat: koor.lat, lng: koor.lng,
       });
-      petaBarak.set(`${afd.id}|${perumNama.toLowerCase()}`, dibuat);
-      hasil.perumahanBaru++;
-      hasil.berhasil++;
-    } catch (e) {
-      hasil.gagal++;
-      hasil.errors.push({ baris: barisKe, pesan: `Gagal memproses: ${(e as Error).message}` });
+      continue;
     }
+    if (status === "lewat") {
+      // Nama sudah ada di database sebelum impor → kemunculan lain juga dilewati
+      hasil.dilewati++;
+      continue;
+    }
+    // Kemunculan kedua dst. dalam file = blok berikut dengan nomor sama → akhiran -2, -3, …
+    const nama = namaBlok(perumNama, afd.id);
+    namaSetImpor(afd.id).add(nama.toLowerCase());
+    barakPlan.push({
+      id: idBaru("B"), afdelingId: afd.id, nama,
+      tipe: tipeFinal, kapasitas: kapasitasFinal, lat: koor.lat, lng: koor.lng,
+    });
+    hasil.rumahBlok++;
   }
 
-  if (hasil.errors.length > 10) {
-    hasil.errors = [...hasil.errors.slice(0, 10), { baris: 0, pesan: `…dan ${hasil.errors.length - 10} error lainnya` }];
-  }
+  // ---------- FASE 2: tulis massal (estate › kebun › afdeling › perumahan) ----------
+  const estateBaruList = [...petaEstate.values()].filter((e) => e.baru);
+  await tulisMassal(estateBaruList, (keping) =>
+    db.estate.createMany({ data: keping.map((e) => ({ id: e.id, nama: e.nama })) }),
+  );
+
+  // Kebun membutuhkan estateId — ambil dari peta (kunci "estateId|nama" tidak menyimpan
+  // estateId pada value, jadi susun dari kunci map).
+  const kebunData = [...petaKebun.entries()]
+    .filter(([, k]) => k.baru)
+    .map(([kunci, k]) => ({ id: k.id, estateId: kunci.split("|")[0], nama: k.nama }));
+  await tulisMassal(kebunData, (keping) =>
+    db.kebun.createMany({ data: keping }),
+  );
+
+  const afdData = [...petaAfd.entries()]
+    .filter(([, a]) => a.baru)
+    .map(([kunci, a]) => ({ id: a.id, kebunId: kunci.split("|")[0], nama: a.nama }));
+  await tulisMassal(afdData, (keping) =>
+    db.afdeling.createMany({ data: keping }),
+  );
+
+  await tulisMassal(barakPlan, (keping) =>
+    db.barak.createMany({ data: keping }),
+  );
+
+  hasil.perumahanBaru = barakPlan.length;
+  hasil.berhasil = barakPlan.length;
 
   await db.aksiLog.create({
     data: {
       userId: me.id,
       aktor: me.nama,
-      aksi: `Impor XLSX data master "${file.name}": ${hasil.barisTerbaca} baris — ${hasil.perumahanBaru} perumahan, ${hasil.afdelingBaru} afdeling, ${hasil.kebunBaru} kebun, ${hasil.estateBaru} estate baru${hasil.dilewati ? `, ${hasil.dilewati} dilewati` : ""}${hasil.dilewatiKosong ? `, ${hasil.dilewatiKosong} baris tanpa perumahan dilewati` : ""}${hasil.gagal ? `, ${hasil.gagal} gagal` : ""}`,
+      aksi: `Impor XLSX data master "${file.name}": ${hasil.barisTerbaca} baris — ${hasil.perumahanBaru} perumahan baru (${hasil.rumahOtomatis} nama otomatis tanpa nomor, ${hasil.rumahBlok} blok duplikat), ${hasil.estateBaru} estate, ${hasil.kebunBaru} kebun, ${hasil.afdelingBaru} afdeling baru${hasil.dilewati ? `, ${hasil.dilewati} dilewati (sudah ada)` : ""}${hasil.dilewatiKosong ? `, ${hasil.dilewatiKosong} baris kosong dilewati` : ""}${hasil.gagal ? `, ${hasil.gagal} gagal` : ""}`,
     },
   });
 
