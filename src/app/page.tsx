@@ -85,7 +85,7 @@ function WebApp() {
   );
 }
 
-/** Login untuk mode Web — SAMPUL dua panel (kiri: gambar perumahan asri, kanan: form).
+/** Login untuk mode Web — SAMPUL dua panel (kiri: foto gerbang perumahan kebun, kanan: form).
  *  Tanpa teks/akun demo (tampilan produksi). */
 function WebLogin() {
   const qc = useQueryClientSafe();
@@ -116,9 +116,9 @@ function WebLogin() {
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-br from-slate-100 via-white to-slate-200 p-4 md:p-8">
       <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border bg-white shadow-xl lg:grid-cols-[1.1fr_1fr]">
-        {/* ---- PANEL SAMPUL (desktop): gambar perumahan asri ---- */}
+        {/* ---- PANEL SAMPUL (desktop): foto gerbang perumahan & fasilitas kebun ---- */}
         <div className="relative hidden lg:block">
-          <img src="/login-cover.svg" alt="Perumahan &amp; fasilitas karyawan yang asri" className="absolute inset-0 h-full w-full object-cover" />
+          <img src="/login-cover.jpg" alt="Gerbang perumahan, pos keamanan, dan rumah karyawan di lingkungan kebun" className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/25" />
           <div className="absolute left-6 top-6 flex items-center gap-3 rounded-2xl bg-black/35 px-4 py-3 text-white ring-1 ring-white/20 backdrop-blur-sm">
             <LogoMark size={44} />
@@ -126,6 +126,10 @@ function WebLogin() {
               <p className="text-[18px] font-extrabold leading-tight">MyHome</p>
               <p className="text-[10.5px] text-gold">Portal Web — Kamishibai Emplasemen</p>
             </div>
+          </div>
+          <div className="absolute inset-x-6 bottom-6">
+            <p className="text-[14px] font-bold leading-tight text-white">Gerbang Perumahan &amp; Fasilitas Emplasemen</p>
+            <p className="mt-1 text-[10.5px] leading-relaxed text-white/85">Rumah karyawan, pos keamanan, dan lingkungan asri — objek utama pemeriksaan berkala MyHome.</p>
           </div>
         </div>
 
