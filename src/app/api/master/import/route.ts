@@ -12,6 +12,11 @@ export const runtime = "nodejs";
 // Semantik    : upsert per hierarki — baris dengan nama yang
 //               sudah ada dilewati, sehingga impor boleh diulang.
 // Hierarki    : Estate -> Kebun -> Afdeling -> Perumahan (tabel: Barak)
+// Toleransi   : (1) ESTATE/KEBUN/AFDELING kosong mewarisi nilai baris
+//               di atasnya (sel merge / salin-turun ala Excel).
+//               (2) Baris tanpa PERUMAHAN DILEWATI (bukan gagal) —
+//               sekalipun kolom lain terisi; ribuan baris semacam ini
+//               dulu membuat impor "selalu gagal".
 // ============================================================
 
 const TIPE_DEFAULT = "Perumahan";
@@ -105,34 +110,54 @@ export async function POST(req: Request) {
     errors: [] as { baris: number; pesan: string }[],
   };
 
+  // Carry-down kolom induk: pada file nyata ESTATE/KEBUN/AFDELING sering
+  // berupa sel merge / hanya diisi di baris pertama tiap seksi. Baris
+  // berikutnya mewarisi nilai induk terakhir yang terlihat di atasnya.
+  let carryEstate = "", carryKebun = "", carryAfd = "";
+
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     const barisKe = i + 2; // baris 1 = header
-    const estateNama = bersih(ambil(row, "ESTATE"));
-    const kebunNama = bersih(ambil(row, "KEBUN"));
-    const afdNama = bersih(ambil(row, "AFDELING"));
+    let estateNama = bersih(ambil(row, "ESTATE"));
+    let kebunNama = bersih(ambil(row, "KEBUN"));
+    let afdNama = bersih(ambil(row, "AFDELING"));
     const perumNama = bersih(ambil(row, "PERUMAHAN"));
-
-    // Baris tanpa Perumahan & tanpa data pelengkap (TIPE/KAPASITAS/LAT/LNG)
-    // → bukan baris data: dilewati, tidak dihitung gagal. Menangani baris
-    //   kosong total maupun sisa hierarki Estate/Kebun/Afdeling yang ikut
-    //   terbawa di bawah data asli (bisa ribuan baris sisa format Excel).
     const tipeStr = bersih(ambil(row, "TIPE"));
     const kapCek = angka(ambil(row, "KAPASITAS"));
     const latStr = bersih(ambil(row, "LAT"));
     const lngStr = bersih(ambil(row, "LNG"));
-    if (!perumNama && !tipeStr && kapCek === null && !latStr && !lngStr) {
+
+    // Baris benar-benar kosong (tidak ada satu kolom pun terisi) → dilewati.
+    if (!estateNama && !kebunNama && !afdNama && !perumNama && !tipeStr && kapCek === null && !latStr && !lngStr) {
+      hasil.dilewatiKosong++;
+      continue;
+    }
+
+    // Terapkan carry-down untuk induk yang kosong di baris ini, lalu simpan
+    // nilai non-empty sebagai konteks untuk baris-baris sesudahnya.
+    if (!estateNama && carryEstate) estateNama = carryEstate;
+    if (!kebunNama && carryKebun) kebunNama = carryKebun;
+    if (!afdNama && carryAfd) afdNama = carryAfd;
+    if (estateNama) carryEstate = estateNama;
+    if (kebunNama) carryKebun = kebunNama;
+    if (afdNama) carryAfd = afdNama;
+
+    // PERUMAHAN kosong → bukan baris data Perumahan yang sah: DILEWATI,
+    // bukan gagal — sekalipun kolom pelengkap (TIPE/KAPASITAS/LAT/LNG)
+    // terisi, misal tersalin ke bawah ke seluruh baris. Ribuan baris
+    // semacam ini dulu membuat impor selalu dilaporkan "gagal".
+    if (!perumNama) {
       hasil.dilewatiKosong++;
       continue;
     }
 
     const kurang = [
       !estateNama && "ESTATE", !kebunNama && "KEBUN",
-      !afdNama && "AFDELING", !perumNama && "PERUMAHAN",
+      !afdNama && "AFDELING",
     ].filter(Boolean) as string[];
     if (kurang.length) {
       hasil.gagal++;
-      hasil.errors.push({ baris: barisKe, pesan: `Kolom wajib kosong: ${kurang.join(", ")}` });
+      hasil.errors.push({ baris: barisKe, pesan: `Kolom wajib kosong: ${kurang.join(", ")} (induk Perumahan)` });
       continue;
     }
 
