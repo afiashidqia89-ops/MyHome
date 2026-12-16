@@ -4,7 +4,6 @@ import { useStore, namaAfdeling, namaBarak } from "@/lib/store";
 import { barakSesuaiBinding, kartuStatusDenganPerbaikan, prefixKartu, ringkasBinding } from "@/lib/utils-rl";
 import { LevelBadge, StatCard, StatusTemuanBadge, SlaInfo } from "@/components/rl-bits";
 import { useInspeksi, useTemuan } from "@/lib/queries";
-import { DialogBuktiAuditee, TombolMulaiKerjakan, TombolVerifikasiAuditor } from "@/components/web/aksi-temuan";
 import { AlertTriangle, Building2, CheckCircle2, ClipboardCheck, ClipboardList, Flag, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -251,7 +250,8 @@ function DashboardAuditee() {
       <div className="rounded-xl border border-sky-200 bg-sky-50 p-4">
         <p className="text-[12.5px] font-bold text-sky-900">Peran Anda: AUDITEE — PIC perbaikan temuan</p>
         <p className="mt-1 text-[11.5px] leading-relaxed text-sky-800">
-          Dashboard ini menampilkan <b>temuan yang ditugaskan kepada Anda maupun temuan di unit tempat Anda terdaftar</b> ({findings.length} tugas). Kerjakan perbaikan lalu kirim bukti (uraian + foto) langsung dari portal web di bawah ini maupun dari menu <b>Follow Up</b> di APK Mobile — statusnya langsung berubah menjadi <b>Menunggu Verifikasi</b>, dan auditor memverifikasi hingga kartu kembali HIJAU. Jalur eksekusi &amp; matriks approval tersedia di tab <b>Panduan</b>.
+          Dashboard ini hanya menampilkan <b>temuan yang ditugaskan kepada Anda</b> ({findings.length} tugas) di {session?.afdelingNama ? `Afdeling ${session.afdelingNama}` : "kebun Anda"}.
+          Kerjakan perbaikan, unggah foto bukti, lalu kirim untuk diverifikasi auditor. Jalur eksekusi & matriks approval tersedia di tab <b>Panduan</b> APK Mobile.
         </p>
       </div>
 
@@ -264,7 +264,7 @@ function DashboardAuditee() {
 
       <div className="rounded-xl border bg-white p-4 shadow-sm">
         <h3 className="text-[13px] font-bold text-slate-800">Tugas Saya — Perlu Ditindak ({perluTindak.length})</h3>
-        <p className="text-[11px] text-slate-500">Temuan status BARU / SEDANG DIKERJAKAN — mulai kerjakan lalu kirim bukti dari sini atau APK Mobile</p>
+        <p className="text-[11px] text-slate-500">Temuan status BARU / SEDANG DIKERJAKAN — kerjakan lalu kirim bukti dari APK Mobile</p>
         <div className="mt-3 space-y-2">
           {perluTindak.length === 0 && <p className="text-[12px] italic text-slate-400">Tidak ada tugas tertunda — bagus, pertahankan!</p>}
           {[...perluTindak].sort(urutSla).map((f) => (
@@ -276,14 +276,7 @@ function DashboardAuditee() {
               </div>
               <SlaInfo target={f.targetSelesai} />
               <StatusTemuanBadge status={f.status} />
-              {(f.bisaFollowUp ?? f.auditeeId === session?.id) ? (
-                <>
-                  {f.status === "OPEN" && <TombolMulaiKerjakan temuan={f} />}
-                  <DialogBuktiAuditee temuan={f} />
-                </>
-              ) : (
-                <Button onClick={bukaRekap} className="h-8 shrink-0 bg-forest px-3 text-[11px] hover:bg-forest-deep">Lihat di Rekap</Button>
-              )}
+              <Button onClick={bukaRekap} className="h-8 shrink-0 bg-forest px-3 text-[11px] hover:bg-forest-deep">Lihat di Rekap</Button>
             </div>
           ))}
         </div>

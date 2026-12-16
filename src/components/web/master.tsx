@@ -55,6 +55,7 @@ type HasilImpor = {
   afdelingBaru: number;
   perumahanBaru: number;
   dilewati: number;
+  dilewatiKosong?: number;
   gagal: number;
   errors: { baris: number; pesan: string }[];
 };
@@ -539,6 +540,12 @@ export function WebMaster() {
                       <p className="text-[9px] leading-tight text-slate-500">{label}</p>
                     </div>
                   ))}
+                  {!!hasilImpor.dilewatiKosong && hasilImpor.dilewatiKosong > 0 && (
+                    <div className="rounded bg-amber-50 p-1.5">
+                      <p className="text-[13px] font-bold text-amber-700">{hasilImpor.dilewatiKosong}</p>
+                      <p className="text-[9px] leading-tight text-amber-600">Baris dilewati (tanpa Perumahan)</p>
+                    </div>
+                  )}
                 </div>
                 {hasilImpor.gagal > 0 && (
                   <div className="mt-2 rounded bg-red-50 p-2 text-[10.5px] text-red-700">
