@@ -72,7 +72,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ entity:
     if (!afdelingId) return badRequest("Afdeling induk wajib dipilih");
     const afd = await db.afdeling.findUnique({ where: { id: afdelingId } });
     if (!afd) return badRequest("Afdeling tidak ditemukan");
-    const kapasitas = Math.max(1, Math.round(angka(body.kapasitas, 16)));
+    // Kapasitas OPSIONAL — kosong/0/negatif → NULL (tidak ada angka fiktif "16")
+    const kapMasuk = angka(body.kapasitas, 0);
+    const kapasitas = kapMasuk >= 1 ? Math.round(kapMasuk) : null;
     created = await db.barak.create({
       data: {
         id: idBaru("B"),
