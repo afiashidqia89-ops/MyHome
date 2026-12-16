@@ -28,11 +28,23 @@ import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import type { SessionUser } from "@/lib/types";
 import type { MobileScreen } from "@/lib/types";
-import { autoSinkron, hitungAntrean } from "@/lib/offline";
+import { autoSinkron, hitungAntrean, praMuatModulOffline } from "@/lib/offline";
 import { diApk } from "@/lib/perangkat";
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: 1,
+      // KRUSIAL UNTUK OFFLINE: default react-query ("online") MENJEDA semua
+      // query saat navigator.onLine === false — queryFn tidak berjalan, sehingga
+      // fallback snapshot/cache master di dalam queryFn TIDAK PERNAH dijangkau
+      // dan aplikasi mati total saat offline ("Data master belum tersedia").
+      // "offlineFirst" = percobaan pertama tetap berjalan walau offline →
+      // queryFn gagal fetch → CATCH kita memakai snapshot/cache perangkat.
+      networkMode: "offlineFirst",
+    },
+  },
 });
 
 function MobileApp() {
@@ -191,6 +203,8 @@ function AppRoot() {
     setSession(sess?.authenticated ? sess.user : null);
     if (!sess?.authenticated) setMobileScreen("login");
     else if (useStore.getState().mobileScreen === "login") setMobileScreen(layarAwal(sess.user.role));
+    // Saat sesi aktif & online: pastikan modul bcrypt & peta terpasang (offline berikutnya siap)
+    if (sess?.authenticated && typeof navigator !== "undefined" && navigator.onLine) praMuatModulOffline();
   }, [sess, setSession, setMobileScreen]);
   useEffect(() => {
     useStore.getState().setMaster(masterData ?? null);
