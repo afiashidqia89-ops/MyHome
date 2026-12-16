@@ -110,7 +110,7 @@ export function WebPeta() {
                   <p className="text-[12.5px] font-bold text-slate-800">{b.nama}</p>
                   <ChipStatus s={i.status === "N" ? "-" : i.status} className="ml-auto scale-90" />
                 </div>
-                <p className="mt-1 text-[10.5px] text-slate-500">{namaAfdeling(b.afdelingId)} • {b.kapasitas} orang</p>
+                <p className="mt-1 text-[10.5px] text-slate-500">{namaAfdeling(b.afdelingId)} • {b.kapasitas ?? "—"} orang</p>
                 <p className="font-mono text-[10px] text-slate-400">{fmtKoor(b.koordinat?.lat, b.koordinat?.lng)}</p>
                 <div className="mt-1.5 border-t pt-1.5">
                   {i.last ? (

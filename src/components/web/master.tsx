@@ -29,8 +29,8 @@ const TIPE_PERUMAHAN = [
 ];
 
 // Satu bentuk isian untuk pendaftaran DAN ubah data: seluruh rantai + koordinat.
-// Koordinat KOSONG secara bawaan (opsional) — tidak ada titik tebakan.
-const KOSONG_FORM = { estate: "", kebun: "", afdeling: "", perumahan: "", tipe: TIPE_PERUMAHAN[0], kapasitas: "16", lat: "", lng: "" };
+// Koordinat & kapasitas KOSONG secara bawaan (opsional) — tidak ada angka tebakan.
+const KOSONG_FORM = { estate: "", kebun: "", afdeling: "", perumahan: "", tipe: TIPE_PERUMAHAN[0], kapasitas: "", lat: "", lng: "" };
 
 /** Satu baris tabel = satu rantai Estate › Kebun › Afdeling › Perumahan + koordinat. */
 type Baris = {
@@ -54,6 +54,7 @@ type HasilImpor = {
   kebunBaru: number;
   afdelingBaru: number;
   perumahanBaru: number;
+  diperbarui?: number;
   dilewati: number;
   dilewatiKosong?: number;
   gagal: number;
@@ -160,7 +161,7 @@ export function WebMaster() {
       setHasilImpor(hasil);
       refresh();
       toast.success(
-        `Impor selesai — ${hasil.perumahanBaru} perumahan baru dari ${hasil.barisTerbaca} baris${hasil.dilewati ? `, ${hasil.dilewati} dilewati` : ""}${hasil.gagal ? `, ${hasil.gagal} gagal` : ""}`,
+        `Impor selesai — ${hasil.perumahanBaru} perumahan baru dari ${hasil.barisTerbaca} baris${hasil.diperbarui ? `, ${hasil.diperbarui} diperbarui` : ""}${hasil.dilewati ? `, ${hasil.dilewati} dilewati` : ""}${hasil.gagal ? `, ${hasil.gagal} gagal` : ""}`,
       );
     } catch (e) {
       toast.error((e as Error).message);
@@ -184,7 +185,7 @@ export function WebMaster() {
       afdeling: x.afdeling,
       perumahan: x.perumahan,
       tipe: x.tipe || TIPE_PERUMAHAN[0],
-      kapasitas: String(x.kapasitas ?? 16),
+      kapasitas: x.kapasitas === null || x.kapasitas === undefined ? "" : String(x.kapasitas),
       lat: x.koordinat ? String(x.koordinat.lat) : "",
       lng: x.koordinat ? String(x.koordinat.lng) : "",
     });
@@ -207,7 +208,7 @@ export function WebMaster() {
         // Satu pendaftaran = seluruh rantai (level yang belum ada dibuat otomatis)
         await api.post("/api/master/baris", {
           estate: f.estate, kebun: f.kebun, afdeling: f.afdeling, perumahan: f.perumahan,
-          tipe: f.tipe, kapasitas: Number(f.kapasitas), lat: f.lat, lng: f.lng,
+          tipe: f.tipe, kapasitas: f.kapasitas === "" ? null : Number(f.kapasitas), lat: f.lat, lng: f.lng,
         });
         toast.success(`${[f.estate, f.kebun, f.afdeling, f.perumahan].filter(Boolean).join(" › ")} ditambahkan`);
       } else {
@@ -224,7 +225,7 @@ export function WebMaster() {
           if (f.afdeling !== x.afdeling || x.dalam === "afdeling") await api.patch(`/api/master/afdeling/${x.afdelingId}`, { nama: f.afdeling || x.afdeling, ...(x.dalam === "afdeling" ? koor : {}) });
         }
         if (x.barakId) {
-          await api.patch(`/api/master/barak/${x.barakId}`, { nama: f.perumahan || x.perumahan, tipe: f.tipe, kapasitas: Number(f.kapasitas), ...koor });
+          await api.patch(`/api/master/barak/${x.barakId}`, { nama: f.perumahan || x.perumahan, tipe: f.tipe, kapasitas: f.kapasitas === "" ? null : Number(f.kapasitas), ...koor });
         }
         toast.success("Data master diperbarui");
       }
@@ -464,8 +465,8 @@ export function WebMaster() {
                   </Select>
                 </div>
                 <div>
-                  <Label className="text-[11px]">Kapasitas (orang)</Label>
-                  <Input type="number" min={1} value={form.kapasitas} onChange={(e) => setForm({ ...form, kapasitas: e.target.value })} className="mt-1 h-9 text-[12px]" />
+                  <Label className="text-[11px]">Kapasitas (orang) <span className="font-normal text-slate-400">(opsional)</span></Label>
+                  <Input type="number" min={1} value={form.kapasitas} onChange={(e) => setForm({ ...form, kapasitas: e.target.value })} className="mt-1 h-9 text-[12px]" placeholder="cth: 16 — kosongkan bila belum pasti" />
                 </div>
               </div>
             )}

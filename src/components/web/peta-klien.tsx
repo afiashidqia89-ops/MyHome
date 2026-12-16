@@ -47,7 +47,7 @@ export function PetaKlien({ filterAfdeling, kebunAktif }: { filterAfdeling: stri
           <Popup>
             <div className="min-w-[220px]">
               <p className="text-[13px] font-bold text-slate-800">{b.nama}</p>
-              <p className="text-[11px] text-slate-500">{b.tipe} • {namaAfdeling(b.afdelingId)} • kapasitas {b.kapasitas} org</p>
+              <p className="text-[11px] text-slate-500">{b.tipe} • {namaAfdeling(b.afdelingId)} • kapasitas {b.kapasitas ?? "—"} org</p>
               <p className="mt-1 font-mono text-[10px] text-slate-400">{b.koordinat.lat.toFixed(5)}, {b.koordinat.lng.toFixed(5)}</p>
               {b.last ? (
                 <div className="mt-1.5 border-t pt-1.5">
