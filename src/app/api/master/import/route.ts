@@ -16,17 +16,31 @@ export const runtime = "nodejs";
 //   2. PERUMAHAN terisi → nama = isi kolom.
 //      • Kemunculan pertama yang belum ada di database → dibuat.
 //      • Kemunculan kedua dst. dalam file yang sama (blok kedua/ketiga
-//        dengan nomor rumah sama) → otomatis diberi akhiran "-2", "-3", …
-//      • Nama yang sudah ada di database sebelum impor → dilewati
-//        (impor file yang sama boleh diulang tanpa menduplikasi).
+//        dengan nomor rumah sama) → dipetakan deterministik ke akhiran
+//        "-2", "-3", … mengikuti urutan kemunculan. Nama blok yang
+//        sudah ada di database ikut DIPERBARUI dari baris sumbernya;
+//        belum ada → dibuat (tidak tumbuh saat file diunggah ulang).
+//      • Nama yang sudah ada di database sebelum impor → DIPERBARUI
+//        (tipe, kapasitas & koordinat disamakan dengan isi file — file
+//        adalah sumber kebenaran, jadi "template untuk update data
+//        master" benar-benar memperbarui data lama). Bila isi file
+//        sama persis dengan database → dilewati tanpa menulis.
 //   3. PERUMAHAN KOSONG → TIDAK lagi dilewati! Baris tetap diimpor
 //      sebagai rumah tanpa nomor dengan nama otomatis "Rumah-1",
-//      "Rumah-2", … per afdeling (urutan lanjut dari Rumah-N yang
-//      sudah ada di database). Dulu 4.600+ baris seperti ini hilang
-//      karena di-skip sehingga estate/afdeling lain tidak terbentuk.
+//      "Rumah-2", … per afdeling (mengikuti urutan baris di file).
+//      Nama otomatis yang sudah ada di database → DIPERBARUI juga.
+//      Dulu 4.600+ baris seperti ini hilang karena di-skip sehingga
+//      estate/afdeling lain tidak terbentuk.
 //   4. Baris kosong total (tidak ada kolom terisi) → dilewati.
 //   5. ESTATE/KEBUN/AFDELING kosong mewarisi nilai baris di atasnya
 //      (carry-down ala sel merge Excel).
+//   6. KAPASITAS OPSIONAL — kolom kosong → NULL (tampil "—"), BUKAN
+//      lagi diisi angka default 16. Dulu semua baris kosong otomatis
+//      menjadi "16 org" sehingga tampak seperti data penghuni fiktif
+//      padahal template tidak memuat kapasitas apa pun.
+//   7. PEMBARUAN MASSAL: baris lama yang berubah dikelompokkan per
+//      kombinasi (tipe, kapasitas, lat, lng) lalu ditulis dengan
+//      updateMany — ribuan pembaruan selesai dalam hitungan detik.
 //
 // KINERJA: semua data direncanakan di memori lalu ditulis MASSAL
 // (createMany per keping) — ribuan baris selesai dalam hitungan detik.
@@ -126,8 +140,13 @@ export async function POST(req: Request) {
     set.add(b.nama.toLowerCase());
     namaDB.set(b.afdelingId, set);
   }
-  // Nama yang direncanakan pada impor ini (agar kemunculan kedua tidak bentrok)
-  const namaImpor = new Map<string, Set<string>>();
+  // Data lengkap perumahan yang sudah ada — dipakai untuk PEMBARUAN saat impor ulang
+  const petaBarak = new Map<string, { id: string; tipe: string; kapasitas: number | null; lat: number | null; lng: number | null }>();
+  for (const b of baraks) {
+    petaBarak.set(`${b.afdelingId}|${b.nama.toLowerCase()}`, { id: b.id, tipe: b.tipe, kapasitas: b.kapasitas, lat: b.lat, lng: b.lng });
+  }
+  // Penghitung kemunculan per (afdeling|nama): kemunculan ke-2 dst. → "X-2", "X-3", …
+  const hitungOcc = new Map<string, number>();
 
   // Urutan nama otomatis "Rumah-N" per afdeling: NOMOR URUT BARIS di file
   // (bukan lanjutan database) — baris ke-k tanpa nomor selalu dipetakan ke
@@ -146,6 +165,7 @@ export async function POST(req: Request) {
     perumahanBaru: 0,
     rumahOtomatis: 0,
     rumahBlok: 0,
+    diperbarui: 0,
     dilewati: 0,
     dilewatiKosong: 0,
     gagal: 0,
@@ -164,7 +184,7 @@ export async function POST(req: Request) {
     afdelingId: string;
     nama: string;
     tipe: string;
-    kapasitas: number;
+    kapasitas: number | null;
     lat: number | null;
     lng: number | null;
   };
@@ -193,27 +213,31 @@ export async function POST(req: Request) {
     return { estate, kebun, afd };
   };
 
-  const namaSetImpor = (afdId: string) => {
-    const set = namaImpor.get(afdId) ?? new Set<string>();
-    namaImpor.set(afdId, set);
-    return set;
-  };
-
-  /** Cari nama bebas dengan akhiran -2, -3, … untuk rumah bernomor sama (blok berikut). */
-  const namaBlok = (awal: string, afdId: string) => {
-    const setDB = namaDB.get(afdId) ?? new Set<string>();
-    const setImpor = namaSetImpor(afdId);
-    let n = 1;
-    let kandidat = awal;
-    while (setDB.has(kandidat.toLowerCase()) || setImpor.has(kandidat.toLowerCase())) {
-      n++;
-      kandidat = `${awal}-${n}`;
-    }
-    return kandidat;
-  };
-
   // Status kemunculan pertama per (afdeling|nama) — dasar perilaku idempoten
-  const statusPertama = new Map<string, "buat" | "lewat">();
+  const statusPertama = new Map<string, "buat" | "perbarui">();
+
+  // Kelompok pembaruan per kombinasi nilai → SATU updateMany per kelompok
+  const kelompokPerbarui = new Map<string, { data: { tipe: string; kapasitas: number | null; lat: number | null; lng: number | null }; ids: string[] }>();
+
+  /** Rencanakan pembaruan baris lama (yang sudah ada di DB) bila isinya berubah dari file. */
+  const rencanakanPerbarui = (
+    afdId: string, namaLower: string,
+    tipe: string, kapasitas: number | null, lat: number | null, lng: number | null,
+  ): boolean => {
+    const lama = petaBarak.get(`${afdId}|${namaLower}`);
+    if (!lama) return false;
+    const berubah =
+      lama.tipe !== tipe ||
+      lama.kapasitas !== kapasitas ||
+      (lama.lat ?? null) !== lat ||
+      (lama.lng ?? null) !== lng;
+    if (!berubah) return false;
+    const kunci = `${tipe}|${kapasitas}|${lat}|${lng}`;
+    const g = kelompokPerbarui.get(kunci) ?? { data: { tipe, kapasitas, lat, lng }, ids: [] };
+    g.ids.push(lama.id);
+    kelompokPerbarui.set(kunci, g);
+    return true;
+  };
 
   let carryEstate = "", carryKebun = "", carryAfd = "";
 
@@ -262,7 +286,8 @@ export async function POST(req: Request) {
     const { afd } = planInduk(estateNama, kebunNama, afdNama);
     const kap = angka(ambil(row, "KAPASITAS"));
     const tipeFinal = tipeStr || TIPE_DEFAULT;
-    const kapasitasFinal = kap && kap >= 1 ? Math.round(kap) : 16;
+    // KAPASITAS kosong → NULL (bukan 16!) — kolom opsional, tampil "—"
+    const kapasitasFinal: number | null = kap && kap >= 1 ? Math.round(kap) : null;
 
     if (!perumNama) {
       // === PERUMAHAN KOSONG → rumah tanpa nomor, NAMA OTOMATIS "Rumah-N" ===
@@ -272,11 +297,11 @@ export async function POST(req: Request) {
       const nama = `Rumah-${urut}`;
       const setDB = namaDB.get(afd.id);
       if (setDB?.has(nama.toLowerCase())) {
-        // Sudah ada dari impor sebelumnya → dilewati (impor boleh diulang)
-        hasil.dilewati++;
+        // Sudah ada di database → samakan tipe/kapasitas/koordinat bila berubah
+        if (rencanakanPerbarui(afd.id, nama.toLowerCase(), tipeFinal, kapasitasFinal, koor.lat, koor.lng)) hasil.diperbarui++;
+        else hasil.dilewati++;
         continue;
       }
-      namaSetImpor(afd.id).add(nama.toLowerCase());
       barakPlan.push({
         id: idBaru("B"), afdelingId: afd.id, nama,
         tipe: tipeFinal, kapasitas: kapasitasFinal, lat: koor.lat, lng: koor.lng,
@@ -291,31 +316,38 @@ export async function POST(req: Request) {
     const status = statusPertama.get(kunci);
     if (!status) {
       // Kemunculan pertama di file ini
-      statusPertama.set(kunci, sudahAdaDB ? "lewat" : "buat");
+      statusPertama.set(kunci, sudahAdaDB ? "perbarui" : "buat");
+      hitungOcc.set(kunci, 1);
       if (sudahAdaDB) {
-        hasil.dilewati++;
+        // Sudah ada di database → samakan tipe/kapasitas/koordinat bila berubah
+        if (rencanakanPerbarui(afd.id, perumNama.toLowerCase(), tipeFinal, kapasitasFinal, koor.lat, koor.lng)) hasil.diperbarui++;
+        else hasil.dilewati++;
         continue;
       }
-      namaSetImpor(afd.id).add(perumNama.toLowerCase());
       barakPlan.push({
         id: idBaru("B"), afdelingId: afd.id, nama: perumNama,
         tipe: tipeFinal, kapasitas: kapasitasFinal, lat: koor.lat, lng: koor.lng,
       });
       continue;
     }
-    if (status === "lewat") {
-      // Nama sudah ada di database sebelum impor → kemunculan lain juga dilewati
-      hasil.dilewati++;
-      continue;
+    // Kemunculan ke-2 dst. dalam file = blok berikut: "X-2", "X-3", …
+    // dipetakan deterministik per urutan kemunculan — unggah ulang file
+    // yang sama selalu menghasilkan pemetaan nama yang identik.
+    const occ = (hitungOcc.get(kunci) ?? 1) + 1;
+    hitungOcc.set(kunci, occ);
+    const nama = `${perumNama}-${occ}`;
+    const blokAdaDB = namaDB.get(afd.id)?.has(nama.toLowerCase()) ?? false;
+    if (blokAdaDB) {
+      // Nama blok sudah ada di database → diperbarui dari baris sumbernya
+      if (rencanakanPerbarui(afd.id, nama.toLowerCase(), tipeFinal, kapasitasFinal, koor.lat, koor.lng)) hasil.diperbarui++;
+      else hasil.dilewati++;
+    } else {
+      barakPlan.push({
+        id: idBaru("B"), afdelingId: afd.id, nama,
+        tipe: tipeFinal, kapasitas: kapasitasFinal, lat: koor.lat, lng: koor.lng,
+      });
+      hasil.rumahBlok++;
     }
-    // Kemunculan kedua dst. dalam file = blok berikut dengan nomor sama → akhiran -2, -3, …
-    const nama = namaBlok(perumNama, afd.id);
-    namaSetImpor(afd.id).add(nama.toLowerCase());
-    barakPlan.push({
-      id: idBaru("B"), afdelingId: afd.id, nama,
-      tipe: tipeFinal, kapasitas: kapasitasFinal, lat: koor.lat, lng: koor.lng,
-    });
-    hasil.rumahBlok++;
   }
 
   // ---------- FASE 2: tulis massal (estate › kebun › afdeling › perumahan) ----------
@@ -344,14 +376,26 @@ export async function POST(req: Request) {
     db.barak.createMany({ data: keping }),
   );
 
+  // ---------- FASE 3: perbarui baris lama yang isinya berubah ----------
+  // Tiap kelompok kombinasi (tipe, kapasitas, lat, lng) = SATU updateMany,
+  // jadi ribuan baris pun hanya puluhan statement — cepat dan aman waktu.
+  for (const g of kelompokPerbarui.values()) {
+    for (let i = 0; i < g.ids.length; i += UKURAN_KEPING) {
+      await db.barak.updateMany({
+        where: { id: { in: g.ids.slice(i, i + UKURAN_KEPING) } },
+        data: g.data,
+      });
+    }
+  }
+
   hasil.perumahanBaru = barakPlan.length;
-  hasil.berhasil = barakPlan.length;
+  hasil.berhasil = barakPlan.length + hasil.diperbarui;
 
   await db.aksiLog.create({
     data: {
       userId: me.id,
       aktor: me.nama,
-      aksi: `Impor XLSX data master "${file.name}": ${hasil.barisTerbaca} baris — ${hasil.perumahanBaru} perumahan baru (${hasil.rumahOtomatis} nama otomatis tanpa nomor, ${hasil.rumahBlok} blok duplikat), ${hasil.estateBaru} estate, ${hasil.kebunBaru} kebun, ${hasil.afdelingBaru} afdeling baru${hasil.dilewati ? `, ${hasil.dilewati} dilewati (sudah ada)` : ""}${hasil.dilewatiKosong ? `, ${hasil.dilewatiKosong} baris kosong dilewati` : ""}${hasil.gagal ? `, ${hasil.gagal} gagal` : ""}`,
+      aksi: `Impor XLSX data master "${file.name}": ${hasil.barisTerbaca} baris — ${hasil.perumahanBaru} perumahan baru (${hasil.rumahOtomatis} nama otomatis tanpa nomor, ${hasil.rumahBlok} blok duplikat)${hasil.diperbarui ? `, ${hasil.diperbarui} diperbarui dari file` : ""}, ${hasil.estateBaru} estate, ${hasil.kebunBaru} kebun, ${hasil.afdelingBaru} afdeling baru${hasil.dilewati ? `, ${hasil.dilewati} dilewati (sama)` : ""}${hasil.dilewatiKosong ? `, ${hasil.dilewatiKosong} baris kosong dilewati` : ""}${hasil.gagal ? `, ${hasil.gagal} gagal` : ""}`,
     },
   });
 
