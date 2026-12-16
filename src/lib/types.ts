@@ -80,7 +80,7 @@ export interface Barak {
   afdelingId: string;
   nama: string;
   tipe: string;
-  kapasitas: number;
+  kapasitas: number | null;
   koordinat: Koordinat;
 }
 
