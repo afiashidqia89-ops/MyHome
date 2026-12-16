@@ -162,7 +162,7 @@ export function InspectNewScreen() {
                   <span className="text-[14px] font-bold text-slate-800">{labelBarak(b.nama)}</span>
                   {last ? <ChipStatus s={last.results.some((r) => r.status === "M") ? "M" : "H"} className="scale-90" /> : <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-400">Belum diaudit</span>}
                 </div>
-                <p className="mt-0.5 text-[12px] text-slate-500">kapasitas {b.kapasitas} orang</p>
+                <p className="mt-0.5 text-[12px] text-slate-500">kapasitas {b.kapasitas ?? "—"} orang</p>
                 <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-400"><MapPin className="h-3 w-3" /> {fmtKoor(b.koordinat?.lat, b.koordinat?.lng)}{last ? ` • audit ${fmtTanggal(last.tanggal)}` : ""}</p>
               </button>
             );

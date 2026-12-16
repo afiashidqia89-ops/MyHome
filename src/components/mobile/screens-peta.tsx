@@ -72,7 +72,7 @@ export function PetaBlokScreen() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14.5px] font-bold text-slate-800">{b.nama}</p>
                       <p className="truncate text-[12px] text-slate-500">
-                        {master?.afdelings.find((a) => a.id === b.afdelingId)?.nama ?? "-"} • {b.kapasitas} org
+                        {master?.afdelings.find((a) => a.id === b.afdelingId)?.nama ?? "-"} • {b.kapasitas ?? "—"} org
                         {i.last ? ` • audit ${fmtTanggal(i.last.tanggal)}` : " • belum diaudit"}
                       </p>
                       {i.tnd.length > 0 && (

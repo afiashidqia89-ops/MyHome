@@ -116,7 +116,7 @@ export function PetaMobileKlien() {
               <div className="min-w-[210px]">
                 <p className="text-[15px] font-bold text-slate-800">{b.nama}</p>
                 <p className="text-[13px] text-slate-500">{namaAfdeling(b.afdelingId)} • {b.tipe}</p>
-                <p className="text-[13px] text-slate-500">Kapasitas {b.kapasitas} orang</p>
+                <p className="text-[13px] text-slate-500">Kapasitas {b.kapasitas ?? "—"} orang</p>
                 {last ? (
                   <p className="mt-1 text-[13px] text-slate-700">
                     Audit terakhir <b>{last.kode}</b> ({fmtTanggal(last.tanggal)}) —{" "}
