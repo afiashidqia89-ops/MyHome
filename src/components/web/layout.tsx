@@ -1,6 +1,5 @@
 "use client";
 import { useStore } from "@/lib/store";
-import { ringkasBinding } from "@/lib/utils-rl";
 import { api, clearToken } from "@/lib/api";
 import { LogoMark } from "@/components/mobile/screens-core";
 import { cn } from "@/lib/utils";
@@ -37,13 +36,9 @@ export function menuWebPerPeran(role: string | undefined, menuAkses?: string | n
 
 export function WebLayout({ children }: { children: React.ReactNode }) {
   const { webPage, setWebPage, session, master } = useStore();
-  const admin = session?.role === "ADMIN";
   const auditee = session?.role === "AUDITEE";
   const menu = menuWebPerPeran(session?.role, session?.menuAkses);
   const aktif = menu.find((m) => m.id === webPage) ?? menu[0];
-  const bindingLabel = admin
-    ? "Corporate — seluruh kebun"
-    : ringkasBinding(session?.bindings, session?.kebunNama ?? "-");
 
   /** Keluar sesi: panggil logout server, bersihkan token Bearer lokal,
    *  muat ulang halaman → kembali ke sampul login portal web. */
@@ -108,8 +103,6 @@ export function WebLayout({ children }: { children: React.ReactNode }) {
             <h1 className="text-[15px] font-bold text-slate-800">{aktif?.label}</h1>
             <p className="hidden text-[11px] text-slate-500 sm:block">{auditee && aktif?.descAuditee ? aktif.descAuditee : aktif?.desc} — Periode {master?.periodeAktif ?? ""}</p>
           </div>
-          <span className="ml-auto hidden rounded-full bg-forest-soft px-3 py-1 text-[10px] font-bold text-forest md:inline">{master?.estates[0]?.nama ?? "Estate"} • {bindingLabel}</span>
-          <span className="rounded-full bg-forest px-2.5 py-1 text-[10px] font-bold text-white">PRODUKSI • API + DB</span>
         </header>
 
         {/* Nav mobile */}
