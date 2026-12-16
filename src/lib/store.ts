@@ -15,6 +15,9 @@ interface StoreState {
   activeFindingId: string | null;
   inspectPreselect: { afdelingId: string; barakId: string } | null;
   rekapKebunId: string | null;
+  // Tab aktif layar Guideline/Panduan (jalur | level | langkah) — hilang saat
+  // upload store.ts lama sehingga tombol tab Panduan di APK crash (bukan fungsi).
+  guidelineTab: "jalur" | "level" | "langkah";
 
   // Sesi & master data (dari server)
   session: SessionUser | null;
@@ -39,6 +42,7 @@ interface StoreState {
   setActiveFinding: (id: string | null) => void;
   setInspectPreselect: (p: { afdelingId: string; barakId: string } | null) => void;
   setRekapKebun: (id: string | null) => void;
+  setGuidelineTab: (t: "jalur" | "level" | "langkah") => void;
 
   setSession: (s: SessionUser | null) => void;
   setMaster: (m: MasterData | null) => void;
@@ -73,6 +77,7 @@ export const useStore = create<StoreState>()((set) => ({
   activeFindingId: null,
   inspectPreselect: null,
   rekapKebunId: null,
+  guidelineTab: "jalur",
 
   session: null,
   master: null,
@@ -86,6 +91,7 @@ export const useStore = create<StoreState>()((set) => ({
   setActiveFinding: (id) => set({ activeFindingId: id }),
   setInspectPreselect: (p) => set({ inspectPreselect: p }),
   setRekapKebun: (id) => set({ rekapKebunId: id }),
+  setGuidelineTab: (t) => set({ guidelineTab: t }),
 
   setSession: (s) => set({ session: s }),
   setMaster: (m) => set({ master: m }),

@@ -127,7 +127,8 @@ export function barakSesuaiBinding(master: MasterData | null | undefined, sesi?:
 // bisa juga dipanggil dari server (ekspor XLSX) — angka dijamin identik.
 export { kartuStatus, kartuStatusDenganPerbaikan, prefixKartu, hitungPapan, tingkatPemenuhan } from "./papan-inti";
 export type { PapanRow } from "./papan-inti";
-import { kartuStatus } from "./papan-inti";
+import { kartuStatus, prefixKartu } from "./papan-inti";
+import type { PapanRow } from "./papan-inti";
 
 // ---------- Statistik dashboard ----------
 export function statDashboard(inspections: Inspection[], findings: Finding[]) {

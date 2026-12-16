@@ -270,6 +270,7 @@ export function simpanKodePerangkat(kode: string) {
 
 /** Unduh daftar akun untuk login offline. Return jumlah akun; lempar Error berisi sebab bila gagal. */
 export async function unduhAkunOffline(): Promise<number> {
+  praMuatModulOffline(); // sekalian siapkan bcrypt + peta agar offline pertama langsung mulus
   const kode = bacaKodePerangkat();
   let res: Response;
   try {
@@ -319,14 +320,48 @@ function cocokkanAkun(daftar: AkunOfflineItem[], masukan: string): AkunOfflineIt
 
 async function bcryptCocok(sandi: string, hash: string): Promise<boolean> {
   try {
-    const mod = await import("bcryptjs");
-    const bc = (mod as { default?: typeof mod }).default ?? mod;
+    const mod = (await import("bcryptjs")) as unknown as { default?: typeof import("bcryptjs") };
+    const bc = (mod.default ?? (mod as unknown as typeof import("bcryptjs")));
     if (await bc.compare(sandi, hash)) return true;
     // keyboard ponsel sering menambah spasi di akhir kata
     return sandi !== sandi.trim() ? await bc.compare(sandi.trim(), hash) : false;
   } catch {
+    // Chunk bcrypt belum terpasang (dipertama kali dipakai saat offline) → gagal.
+    // praMuatBcrypt() mencegah ini dengan memuat modul selagi online.
     return false;
   }
+}
+
+// ---- PRA-MUAT MODUL BCRYPT (krusial utk login offline) ----
+// import("bcryptjs") adalah chunk terpisah yang baru diunduh browser saat
+// PERTAMA kali dipakai. Bila pemakaian pertama terjadi SAAT OFFLINE, unduhan
+// chunk gagal → login offline selalu gagal walau akun & sandi benar.
+// praMuatBcrypt() memaksa chunk terpasang selagi online (dipanggil saat
+// login screen muncul, setelah unduh master/akun, dan saat sesi aktif online).
+let bcryptSiap = false;
+export function praMuatBcrypt(): void {
+  if (bcryptSiap) return;
+  void import("bcryptjs")
+    .then(() => { bcryptSiap = true; })
+    .catch(() => { /* offline — dicoba lagi di pemanggilan berikutnya */ });
+}
+
+// ---- PRA-MUAT MODUL PETA (leaflet) ----
+// Peta dimuat via next/dynamic — chunk-nya baru diunduh saat layar Peta Rumah
+// PERTAMA kali dibuka. Bila itu terjadi saat offline, chunk gagal diunduh →
+// peta error (ChunkLoadError). Pra-muat selagi online menyiapkannya di awal.
+let petaSiap = false;
+export function praMuatPeta(): void {
+  if (petaSiap) return;
+  void import("../components/mobile/peta-mobile-klien")
+    .then(() => { petaSiap = true; })
+    .catch(() => { /* offline — dicoba lagi di pemanggilan berikutnya */ });
+}
+
+/** Pra-muat SEMUA modul malas yang dibutuhkan offline (bcrypt + peta). */
+export function praMuatModulOffline(): void {
+  praMuatBcrypt();
+  praMuatPeta();
 }
 
 /**

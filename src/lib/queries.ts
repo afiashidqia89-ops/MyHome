@@ -1,8 +1,8 @@
 "use client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, ApiError } from "./api";
+import { api, ApiError, getToken } from "./api";
 import { bacaAntrean, bacaSnapshot, hapusSnapshot, segarkanAkunOfflineDiam, sesiFallback, simpanSnapshot } from "./offline";
-import { bacaMasterCacheMilik, cacheKeMasterData, simpanMasterCache } from "./master-cache";
+import { bacaMasterCache, bacaMasterCacheMilik, cacheKeMasterData, simpanMasterCache } from "./master-cache";
 import { useStore } from "./store";
 import type { AksiLog, Finding, Inspection, MasterData, SessionUser } from "./types";
 
@@ -96,7 +96,16 @@ export function useMaster(enabled = true) {
         const data = await api.get<MasterData>("/api/master-data", 8000);
         try {
           const pemilik = useStore.getState().session?.id ?? null;
-          simpanMasterCache(data, "(server bawaan)", pemilik); // segarkan cache offline perangkat (best-effort, milik user ini)
+          // POLICY CACHE PERANGKAT (agar semua akun tetap bisa offline):
+          //  • Master TANPA scope (scopeKebunId null = admin/semua kebun) → simpan
+          //    sebagai cache PUBLIK (userId null) — dipakai semua akun perangkat.
+          //  • Master TER-SCOPE binding → hanya menimpa cache bila belum ada cache
+          //    publik; cache publik (hasil Set IP / unduh master) dipertahankan.
+          const lengkap = data.scopeKebunId === null;
+          const sudah = bacaMasterCache();
+          if (lengkap || !sudah || (sudah.userId ?? null) !== null) {
+            simpanMasterCache(data, "(server bawaan)", lengkap ? null : pemilik);
+          }
           simpanSnapshot("master", { userId: pemilik, data }); // snapshot versi penuh (termasuk users), dicatat pemiliknya
         } catch {
           /* kuota penuh — cache lama tetap dipakai */

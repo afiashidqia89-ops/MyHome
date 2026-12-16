@@ -28,12 +28,18 @@ export function bacaMasterCache(): MasterCache | null {
   }
 }
 
-/** Cache HANYA untuk pemiliknya: null bila cache dibuat user lain / pra-login
- *  sedangkan sesi sudah ada (mencegah data kebun user lain tampil lintas akun). */
+/** Aturan pakai cache:
+ *  • Cache PRA-LOGIN (userId null) = master LENGKAP dari endpoint publik
+ *    /api/public/master — tanpa data personal & tanpa scope kebun, sehingga
+ *    BOLEH dipakai semua akun (inilah yang diunduh otomatis saat pertama
+ *    Set IP → seluruh akun bisa langsung bekerja offline).
+ *  • Cache MILIK USER (userId terisi) = hasil /api/master-data yang di-scope
+ *    binding kebun user itu — hanya dipakai oleh pemiliknya. */
 export function bacaMasterCacheMilik(userId: string | null | undefined): MasterCache | null {
   const cache = bacaMasterCache();
   if (!cache) return null;
-  if ((cache.userId ?? null) !== (userId ?? null)) return null;
+  if ((cache.userId ?? null) === null) return cache; // pra-login: master penuh, aman untuk siapa pun
+  if (cache.userId !== userId) return null;
   return cache;
 }
 
