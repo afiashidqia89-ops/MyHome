@@ -424,7 +424,9 @@ export function WebUsers() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-3">
+      {/* Responsif: 1 kolom di layar sempit, 3 kolom di layar lebar —
+          dulu grid-cols-3 paksaan membuat kartu terpotong di kanan. */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard title="Total Pengguna" value={users.length} icon={<UserPlus className="h-4 w-4" />} />
         <StatCard title="Aktif" value={aktif.length} sub="auditor, auditee & admin" icon={<UserCheck className="h-4 w-4" />} accent="sky" />
         <StatCard title="Menunggu Persetujuan" value={pending.length} sub="perlu keputusan admin" icon={<ShieldCheck className="h-4 w-4" />} accent="gold" />
@@ -462,7 +464,7 @@ export function WebUsers() {
       )}
 
       <div className="rounded-xl border bg-white p-4 shadow-sm">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-[13px] font-bold text-slate-800">Daftar Pengguna</h3>
             <p className="text-[11px] text-slate-500">Pendaftaran hanya oleh admin — tanpa email, kata sandi dibuat saat pendaftaran; user bisa diberi lebih dari satu estate/kebun/afdeling/perumahan (centang)</p>
@@ -557,11 +559,11 @@ export function WebUsers() {
                   <TableCell className="text-[12px] font-semibold text-slate-700">{u.nama}</TableCell>
                   <TableCell className="font-mono text-[11.5px] text-slate-500">@{u.username}</TableCell>
                   <TableCell><span className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold", ROLE_STYLE[u.role])}>{u.role}</span></TableCell>
-                  <TableCell className="text-[11px] text-slate-500">
+                  <TableCell className="whitespace-normal text-[11px] text-slate-500">
                     {u.menuAkses ? `${u.menuAkses.split(",").filter(Boolean).length} menu dipilih` : "Semua (default peran)"}
                   </TableCell>
-                  <TableCell className="text-[11.5px] text-slate-600">{u.jabatan}</TableCell>
-                  <TableCell className="max-w-[240px] text-[11px] text-slate-600">
+                  <TableCell className="whitespace-normal text-[11.5px] text-slate-600">{u.jabatan}</TableCell>
+                  <TableCell className="max-w-[240px] whitespace-normal text-[11px] text-slate-600">
                     {u.bindings?.length ? u.bindings.join(" • ") : (u.kebunNama ?? "—")}
                   </TableCell>
                   <TableCell className="text-[11.5px] text-slate-500">{fmtTanggal(u.createdAt)}</TableCell>

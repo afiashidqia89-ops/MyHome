@@ -7,21 +7,17 @@ import { useInspeksi, useTemuan } from "@/lib/queries";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MapPin, Radar } from "lucide-react";
 import { cn } from "@/lib/utils";
-import dynamic from "next/dynamic";
-
-const PetaKlien = dynamic(() => import("./peta-klien").then((m) => m.PetaKlien), {
-  ssr: false,
-  loading: () => (
-    <div className="flex h-[430px] w-full items-center justify-center rounded-xl bg-slate-200">
-      <span className="text-[12px] text-slate-500">Memuat peta lokasi pemeriksaan...</span>
-    </div>
-  ),
-});
+import { gunakanMuatPeta, PanelPetaStatus } from "@/components/peta-aman";
 
 export function WebPeta() {
   const { session, master, rekapKebunId, setRekapKebun } = useStore();
   const { data: inspections = [] } = useInspeksi(true);
   const { data: findings = [] } = useTemuan(true);
+  // Loader peta tahan-gagal — kegagalan unduh chunk saat offline tidak mematikan aplikasi
+  const peta = gunakanMuatPeta(
+    () => import("./peta-klien"),
+    (m) => m.PetaKlien!,
+  );
   const [afdeling, setAfdeling] = useState("SEMUA");
   const [kebunPilih, setKebunPilih] = useState("SEMUA");
   const admin = session?.role === "ADMIN";
@@ -94,7 +90,11 @@ export function WebPeta() {
       </div>
 
       <div className="overflow-hidden rounded-xl border shadow-sm">
-        <PetaKlien filterAfdeling={afdeling} kebunAktif={kebunAktif} />
+        {peta.Komp ? (
+          <peta.Komp filterAfdeling={afdeling} kebunAktif={kebunAktif} />
+        ) : (
+          <PanelPetaStatus gagal={peta.gagal} cobaLagi={peta.cobaLagi} tinggi="h-[430px]" />
+        )}
       </div>
 
       <div className="rounded-xl border bg-white p-4 shadow-sm">

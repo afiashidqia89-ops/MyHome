@@ -93,8 +93,11 @@ export function WebLayout({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Main */}
-      <div className="flex min-h-screen flex-1 flex-col md:ml-64">
+      {/* Main — min-w-0 WAJIB: tanpa ini tabel lebar (whitespace-nowrap) membuat
+          seluruh kolom melar melewati viewport sehingga semua kartu/kolom tampak
+          terpotong di kanan (laporan "UI berantakan"). Tabel lebar kini di-scroll
+          di dalam kartunya sendiri, bukan melar halaman. */}
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col md:ml-64">
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b bg-white px-4 py-3 shadow-sm md:px-6">
           <div className="md:hidden">
             <LogoMark size={30} />
@@ -118,7 +121,7 @@ export function WebLayout({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
 
-        <main className="flex-1 p-4 md:p-6">{children}</main>
+        <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
         <footer className="mt-auto border-t bg-white px-6 py-3 text-center text-[10px] text-slate-400">
           MyHome — Sistem pemeriksaan kelayakan perumahan & fasilitas karyawan • Stack: Next.js + PostgreSQL (Neon) + Vercel + Capacitor
         </footer>
