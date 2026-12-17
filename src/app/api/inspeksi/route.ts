@@ -76,7 +76,14 @@ export async function GET(req: Request) {
     orderBy: [{ tanggal: "desc" }, { kode: "desc" }],
     take: 120,
   });
-  return Response.json({ inspeksi: rows.map(serialize) });
+  // ?ringan=1 → tanpa isi foto, untuk unduhan data offline di HP
+  const ringan = url.searchParams.get("ringan") === "1";
+  return Response.json({
+    inspeksi: rows.map((row) => {
+      const x = serialize(row);
+      return ringan ? { ...x, results: x.results.map((h) => ({ ...h, fotos: [] })) } : x;
+    }),
+  });
 }
 
 /** POST: simpan pemeriksaan (auditor) — atomik via transaksi. */
