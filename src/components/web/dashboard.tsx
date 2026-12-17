@@ -103,7 +103,6 @@ export function WebDashboard() {
         <div className="pointer-events-none absolute -bottom-14 right-24 h-32 w-32 rounded-full bg-gold/20" />
         <p className="text-[11px] font-semibold uppercase tracking-wider text-gold-soft">Dashboard Kamishibai • {master?.periodeAktif ?? "-"}</p>
         <h2 className="mt-1 text-xl font-bold">Kondisi Perumahan &amp; Pemeriksaan</h2>
-        <p className="mt-1 text-[12px] text-white/85">Cakupan akun Anda: {ringkasBinding(session?.bindings, session?.kebunNama ?? "Semua kebun")}</p>
       </div>
 
       {/* Kartu statistik: 5 informasi inti */}
