@@ -1,4 +1,6 @@
 "use client";
+import { pulihkanSesiOnline } from "@/lib/sesi-online";
+import { unduhTransaksi } from "@/lib/queries";
 import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useStore } from "@/lib/store";
@@ -229,6 +231,28 @@ function AppRoot() {
         void queryClient.invalidateQueries({ queryKey: qk.aktivitas });
       }
     }).catch(() => { /* senyap — antrean tetap aman di perangkat */ });
+  }, [sess?.authenticated]);
+
+  // Login tadi offline → begitu ada sinyal, sambungkan sendiri, kirim antrean & unduh transaksi
+  useEffect(() => {
+    if (!sess?.authenticated) return;
+    const sambung = async () => {
+      if (!(await pulihkanSesiOnline())) return;
+      try {
+        await autoSinkron(queryClient);
+        await unduhTransaksi();
+      } catch {
+        /* antrean tetap aman — bisa diulang dari menu Data */
+      }
+      await queryClient.invalidateQueries();
+    };
+    void sambung();
+    const t = setInterval(() => void sambung(), 60_000);
+    window.addEventListener("online", sambung);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("online", sambung);
+    };
   }, [sess?.authenticated]);
 
   // Koneksi internet kembali → kirim antrean otomatis (tanpa menunggu buka ulang aplikasi)
