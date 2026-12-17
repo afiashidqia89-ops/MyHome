@@ -11,7 +11,7 @@
 // ============================================================
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useStore, namaAfdeling, namaBarak } from "@/lib/store";
+import { useStore, namaAfdeling, namaBarak, namaKebunAfdeling } from "@/lib/store";
 import { hitungPapan, tingkatPemenuhan } from "@/lib/utils-rl";
 import { ChipStatus } from "@/components/rl-bits";
 import { useInspeksi, useTemuan, qk } from "@/lib/queries";
@@ -184,7 +184,7 @@ export function WebRekap() {
 
       {/* Papan Kamishibai */}
       <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-        <table className="w-full min-w-[1150px] border-collapse text-[12px]">
+        <table className="w-full min-w-[1250px] border-collapse text-[12px]">
           <thead>
             <tr className="bg-forest text-white">
               {admin && (
@@ -196,6 +196,7 @@ export function WebRekap() {
               <th className="px-2 py-2.5 text-center font-bold">W</th>
               <th className="px-2 py-2.5 text-center font-bold">PIC</th>
               <th className="px-2 py-2.5 text-left font-bold">Auditor</th>
+              <th className="px-2 py-2.5 text-left font-bold">Kebun</th>
               <th className="px-2 py-2.5 text-left font-bold">Afdeling / Perumahan</th>
               {(master?.kartu ?? []).map((k) => (
                 <th key={k.id} className="px-2 py-2.5 text-center font-bold">{k.singkat}</th>
@@ -221,6 +222,7 @@ export function WebRekap() {
                   <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold text-white", r.pic === "EM" ? "bg-forest" : "bg-gold-deep")}>{r.pic}</span>
                 </td>
                 <td className="px-2 py-2 text-slate-600">{r.auditor}</td>
+                <td className="px-2 py-2 text-slate-600">{namaKebunAfdeling(inspections.find((i) => i.id === r.id)?.afdelingId ?? "")}</td>
                 <td className="px-2 py-2 text-slate-600">{r.afdeling} — {r.barak}</td>
                 {(master?.kartu ?? []).map((k) => {
                   const selesai = r.perbaikanSelesai[k.id];
@@ -257,7 +259,7 @@ export function WebRekap() {
             ))}
             {/* Baris ringkasan */}
             <tr className="border-t-2 border-forest/40 bg-forest-soft font-bold text-forest">
-              <td className="px-3 py-2.5" colSpan={admin ? 6 : 5}>TINGKAT PEMENUHAN KEBUTUHAN DASAR PER KARTU (%)</td>
+              <td className="px-3 py-2.5" colSpan={admin ? 7 : 6}>TINGKAT PEMENUHAN KEBUTUHAN DASAR PER KARTU (%)</td>
               {(master?.kartu ?? []).map((k) => {
                 const d = pemenuhan.perKartu[k.id];
                 const tot = d.h + d.m;

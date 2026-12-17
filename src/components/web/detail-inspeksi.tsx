@@ -14,7 +14,7 @@
 // ============================================================
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useStore, namaAfdeling, namaBarak, labelItem } from "@/lib/store";
+import { useStore, namaAfdeling, namaBarak, namaKebunAfdeling, labelItem } from "@/lib/store";
 import { fmtTanggal, fmtTanggalWaktu, kartuStatusDenganPerbaikan } from "@/lib/utils-rl";
 import { ChipStatus, LevelBadge, StatusTemuanBadge, SlaInfo } from "@/components/rl-bits";
 import { useInspeksi, useTemuan, qk } from "@/lib/queries";
@@ -168,7 +168,7 @@ export function WebDetailPemeriksaan() {
       )}
 
       <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-        <table className="w-full min-w-[980px] border-collapse text-[12px]">
+        <table className="w-full min-w-[1080px] border-collapse text-[12px]">
           <thead>
             <tr className="bg-forest text-white">
               {admin && (
@@ -179,6 +179,7 @@ export function WebDetailPemeriksaan() {
               <th className="px-3 py-2.5 text-left font-bold">Tanggal</th>
               <th className="px-2 py-2.5 text-left font-bold">Kode</th>
               <th className="px-2 py-2.5 text-center font-bold">W</th>
+              <th className="px-2 py-2.5 text-left font-bold">Kebun</th>
               <th className="px-2 py-2.5 text-left font-bold">Afdeling / Perumahan</th>
               <th className="px-2 py-2.5 text-left font-bold">Auditor</th>
               <th className="px-2 py-2.5 text-center font-bold">H</th>
@@ -191,10 +192,10 @@ export function WebDetailPemeriksaan() {
           </thead>
           <tbody>
             {isLoading && (
-              <tr><td colSpan={admin ? 12 : 11} className="px-3 py-8 text-center text-slate-400"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></td></tr>
+              <tr><td colSpan={admin ? 13 : 12} className="px-3 py-8 text-center text-slate-400"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></td></tr>
             )}
             {!isLoading && bagian.length === 0 && (
-              <tr><td colSpan={admin ? 12 : 11} className="px-3 py-8 text-center text-[12px] text-slate-400">Tidak ada pemeriksaan yang cocok dengan filter.</td></tr>
+              <tr><td colSpan={admin ? 13 : 12} className="px-3 py-8 text-center text-[12px] text-slate-400">Tidak ada pemeriksaan yang cocok dengan filter.</td></tr>
             )}
             {bagian.map((i, idx) => (
               <BarisPemeriksaan key={i.id} insp={i} idx={idx} findings={findings} admin={admin} dipilih={terpilih.has(i.id)} onPilih={() => togglePilih(i.id)} terbuka={bukaId === i.id} onToggle={() => setBukaId(bukaId === i.id ? null : i.id)} onHapus={() => hapusIds([i.id])} menghapus={menghapus} />
@@ -243,6 +244,7 @@ function BarisPemeriksaan({ insp, idx, findings, admin, dipilih, onPilih, terbuk
         <td className="px-3 py-2 text-slate-600">{fmtTanggal(insp.tanggal)}</td>
         <td className="px-2 py-2 font-bold text-slate-700">{insp.kode}</td>
         <td className="px-2 py-2 text-center text-slate-500">W{insp.minggu}</td>
+        <td className="px-2 py-2 text-slate-600">{namaKebunAfdeling(insp.afdelingId)}</td>
         <td className="px-2 py-2 text-slate-600">{namaAfdeling(insp.afdelingId)} — {namaBarak(insp.barakId)}</td>
         <td className="px-2 py-2 text-slate-600">{master?.users.find((u) => u.id === insp.auditorId)?.nama ?? "-"}</td>
         <td className="px-2 py-2 text-center font-bold text-green-700">{h}</td>
@@ -270,7 +272,7 @@ function BarisPemeriksaan({ insp, idx, findings, admin, dipilih, onPilih, terbuk
       </tr>
       {terbuka && (
         <tr className="border-t border-forest/20 bg-forest-soft/30">
-          <td colSpan={admin ? 12 : 11} className="px-4 py-4">
+          <td colSpan={admin ? 13 : 12} className="px-4 py-4">
             <PanelDetail insp={insp} findings={findings} admin={admin} onHapus={onHapus} menghapus={menghapus} />
           </td>
         </tr>
