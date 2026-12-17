@@ -11,11 +11,14 @@ export const runtime = "nodejs";
  * user bisa terikat pada lebih dari satu estate/kebun/afdeling/perumahan
  * (checkbox pendaftaran admin). ADMIN tanpa binding menerima seluruh data.
  */
-export async function GET() {
+export async function GET(req: Request) {
   const me = await getSessionUser();
   if (!me) return unauthorized();
 
-  const scope = await muatScope(me);
+  // ?semua=1 (aplikasi HP): kirim SELURUH data untuk disimpan offline;
+  // penyaringan tampilan sesuai unit dilakukan di HP (lib/scope-klien.ts).
+  const semua = new URL(req.url).searchParams.get("semua") === "1";
+  const scope = semua ? { ...(await muatScope(me)), semua: true } : await muatScope(me);
 
   const [estates, kebunsRaw, afdelingsRaw, baraksRaw, kartu, checklist, matriks, usersRaw] = await Promise.all([
     db.estate.findMany({ orderBy: { nama: "asc" }, where: scope.semua ? undefined : { id: { in: [...scope.estateIds] } } }),
