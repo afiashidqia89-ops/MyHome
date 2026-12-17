@@ -10,7 +10,7 @@ export async function GET() {
     ]);
     return Response.json({
       status: "ok",
-      server: "MyHome API v1 (produksi)",
+      server: "Rumah Kita API v1 (produksi)",
       database: "terhubung",
       waktu: new Date().toISOString(),
       ringkas: { users, inspeksi, temuan },
