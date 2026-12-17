@@ -452,7 +452,7 @@ export function ProfileScreen() {
     try {
       // Ambil langsung dari server: bila gagal harus tampil gagal, bukan diam-diam pakai data lama
       await pulihkanSesiOnline();
-      const baru = await api.get<MasterData>("/api/master-data", 60_000);
+      const baru = await api.get<MasterData>("/api/master-data?semua=1", 60_000);
       simpanSnapshot("master", { userId: session?.id ?? null, data: baru });
       if (baru.scopeKebunId === null && !simpanMasterCache(baru, "(server bawaan)", null)) hapusMasterCache();
       qc.setQueryData(qk.master, baru);
