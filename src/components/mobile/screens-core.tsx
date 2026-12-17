@@ -20,17 +20,20 @@ import { CheckCircle2, Database, Download, ExternalLink, FileJson, FileSpreadshe
 import { ScreenHeader, layarAwal } from "@/components/mobile/frame";
 import type { MasterData, SessionUser } from "@/lib/types";
 
+// Logo aplikasi = gambar ikon aplikasi (public/icon-192.png) — dipakai di semua
+// tempat yang dulu menampilkan logo rumah kecil (login, header, sidebar web).
 export function LogoMark({ size = 56 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
-      <circle cx="32" cy="32" r="30" fill="#14532D" />
-      <circle cx="32" cy="32" r="30" fill="none" stroke="#D4AF37" strokeWidth="2.5" />
-      <path d="M16 34 L32 18 L48 34" fill="none" stroke="#D4AF37" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="21" y="33" width="22" height="14" rx="1.5" fill="#F7FBF8" />
-      <rect x="29.5" y="38" width="5" height="9" fill="#14532D" />
-      <rect x="23" y="36" width="4" height="4" fill="#1F7A41" />
-      <rect x="37" y="36" width="4" height="4" fill="#1F7A41" />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/icon-192.png"
+      alt="Logo MyHome"
+      width={size}
+      height={size}
+      className="shrink-0 select-none"
+      style={{ width: size, height: size, borderRadius: "22%" }}
+      draggable={false}
+    />
   );
 }
 

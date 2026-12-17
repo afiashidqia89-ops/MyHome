@@ -80,11 +80,9 @@ export function BerandaScreen() {
             <button onClick={() => setMobileScreen("findings")} className="flex flex-col items-center gap-1 rounded-xl bg-forest-soft p-3 text-forest transition hover:bg-forest hover:text-white">
               <Flag className="h-5 w-5" /><span className="text-[11px] font-bold">Temuan</span>
             </button>
-            {!auditor && (
-              <button onClick={() => setMobileScreen("guideline")} className="flex flex-col items-center gap-1 rounded-xl bg-forest-soft p-3 text-forest transition hover:bg-forest hover:text-white">
-                <Wrench className="h-5 w-5" /><span className="text-[11px] font-bold">Panduan</span>
-              </button>
-            )}
+            <button onClick={() => setMobileScreen("guideline")} className="flex flex-col items-center gap-1 rounded-xl bg-forest-soft p-3 text-forest transition hover:bg-forest hover:text-white">
+              <Wrench className="h-5 w-5" /><span className="text-[11px] font-bold">Panduan</span>
+            </button>
             <button onClick={() => setMobileScreen("profile")} className="flex flex-col items-center gap-1 rounded-xl bg-forest-soft p-3 text-forest transition hover:bg-forest hover:text-white">
               <Database className="h-5 w-5" /><span className="text-[11px] font-bold">Data</span>
             </button>
