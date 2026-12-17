@@ -11,6 +11,8 @@ import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { lokasiSaatIni } from "@/lib/perangkat";
+import { fmtKoor } from "@/lib/utils-rl";
 import { qk, useRefresh } from "@/lib/queries";
 import type { Finding } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -23,7 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, CheckCircle2, Hammer, Loader2, ShieldCheck, X } from "lucide-react";
+import { Camera, CheckCircle2, Hammer, Loader2, MapPin, ShieldCheck, X } from "lucide-react";
 
 // ---------- 1) Auditee: tandai temuan sedang dikerjakan ----------
 export function TombolMulaiKerjakan({ temuan }: { temuan: Finding }) {
@@ -61,9 +63,23 @@ export function DialogBuktiAuditee({ temuan }: { temuan: Finding }) {
   const [foto, setFoto] = useState<{ dataUrl: string; lat: number; lng: number; label: string } | undefined>(undefined);
   const [kirim, setKirim] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [tag, setTag] = useState<{ lat: number; lng: number; acc: number } | null>(null);
+  const [menandai, setMenandai] = useState(false);
+
+  const tagLokasi = async () => {
+    setMenandai(true);
+    try {
+      setTag(await lokasiSaatIni(20_000));
+      setFoto(undefined); // foto lama memakai tag lama → pilih ulang
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setMenandai(false);
+    }
+  };
 
   const pilihFoto = (file: File | undefined) => {
-    if (!file) return;
+    if (!file || !tag) return;
     if (!file.type.startsWith("image/")) {
       toast.error("Lampiran harus berupa gambar (JPG/PNG)");
       return;
@@ -75,7 +91,7 @@ export function DialogBuktiAuditee({ temuan }: { temuan: Finding }) {
         toast.error("Foto terlalu besar (maks ±2 MB) — kompres/foto ulang");
         return;
       }
-      setFoto({ dataUrl, lat: 0, lng: 0, label: `Bukti perbaikan ${temuan.kode} (portal web)` });
+      setFoto({ dataUrl, lat: tag.lat, lng: tag.lng, label: `Bukti perbaikan ${temuan.kode} (portal web)` });
       toast.success("Foto bukti terlampir");
     };
     pembaca.readAsDataURL(file);
@@ -100,6 +116,7 @@ export function DialogBuktiAuditee({ temuan }: { temuan: Finding }) {
       setBuka(false);
       setUraian("");
       setFoto(undefined);
+      setTag(null);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -130,6 +147,13 @@ export function DialogBuktiAuditee({ temuan }: { temuan: Finding }) {
             </div>
             <div className="space-y-1.5">
               <Label className="text-[11.5px]">Foto bukti (opsional — disarankan)</Label>
+              <Button type="button" variant="outline" onClick={() => void tagLokasi()} disabled={menandai} className="h-8 w-full gap-1.5 text-[11.5px]">
+                {menandai ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MapPin className="h-3.5 w-3.5" />}
+                {menandai ? "Mencari GPS..." : tag ? "Tag Ulang Lokasi" : "Tag Lokasi"}
+              </Button>
+              <p className="text-[11px] text-slate-500">
+                {tag ? `${fmtKoor(tag.lat, tag.lng)} • akurasi ±${Math.round(tag.acc)} m` : "Lokasi wajib ditandai sebelum memilih foto."}
+              </p>
               {foto ? (
                 <div className="relative overflow-hidden rounded-lg border">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -140,13 +164,13 @@ export function DialogBuktiAuditee({ temuan }: { temuan: Finding }) {
                   </button>
                 </div>
               ) : (
-                <button onClick={() => fileRef.current?.click()}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 p-4 text-[11.5px] text-slate-500 hover:border-forest hover:text-forest">
-                  <Camera className="h-4 w-4" /> Pilih foto dari perangkat
+                <button onClick={() => fileRef.current?.click()} disabled={!tag || menandai}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 p-4 text-[11.5px] text-slate-500 hover:border-forest hover:text-forest disabled:cursor-not-allowed disabled:opacity-50">
+                  <Camera className="h-4 w-4" /> Pilih foto bukti
                 </button>
               )}
               <input ref={fileRef} type="file" accept="image/*" className="hidden"
-                onChange={(e) => pilihFoto(e.target.files?.[0])} />
+                onChange={(e) => { pilihFoto(e.target.files?.[0]); e.target.value = ""; }} />
             </div>
           </div>
           <DialogFooter>
