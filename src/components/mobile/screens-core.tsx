@@ -4,7 +4,7 @@ import { useStore } from "@/lib/store";
 import { api, apiUrl, clearToken, getServerUrl, normalisasiServerUrl, setServerUrl, setToken, unduhExport } from "@/lib/api";
 import { bacaMasterCache, hapusMasterCache, simpanMasterCache } from "@/lib/master-cache";
 import type { MasterCache } from "@/lib/master-cache";
-import { autoSinkron, bacaSinkronTerakhir, bacaSnapshot, hapusAkunSemua, hitungAntrean, jumlahAkunOffline, praMuatModulOffline, segarkanAkunOfflineDiam, simpanAkun, simpanSnapshot, sinkronAntrean, unduhAkunOffline, verifikasiAkunOffline } from "@/lib/offline";
+import { autoSinkron, bacaSinkronTerakhir, bacaSnapshot, hapusAkunSemua, hapusSnapshot, hitungAntrean, jumlahAkunOffline, praMuatModulOffline, segarkanAkunOfflineDiam, simpanAkun, simpanSnapshot, sinkronAntrean, unduhAkunOffline, verifikasiAkunOffline } from "@/lib/offline";
 import type { HasilSinkron } from "@/lib/offline";
 import { VERSI_APLIKASI, bandingkanVersi } from "@/lib/version";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { CheckCircle2, Database, Download, ExternalLink, FileJson, FileSpreadsheet, Loader2, LogOut, RefreshCw, Server, Settings, Upload, Wifi, X } from "lucide-react";
 import { ScreenHeader, layarAwal } from "@/components/mobile/frame";
-import type { SessionUser } from "@/lib/types";
+import type { MasterData, SessionUser } from "@/lib/types";
 
 export function LogoMark({ size = 56 }: { size?: number }) {
   return (
@@ -221,6 +221,8 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
     const body = (await res.json()) as Record<string, unknown> & { baraks?: unknown[]; afdelings?: unknown[]; checklist?: unknown[] };
     if (!res.ok) throw new Error((body.error as string) ?? `Gagal (${res.status})`);
     const ukuran = simpanMasterCache(body as never, sumber);
+    if (!ukuran) throw new Error("Penyimpanan HP penuh — data master BARU belum tersimpan. Sinkronkan data, lalu unduh ulang.");
+    hapusSnapshot("master"); // snapshot lama tidak boleh mengalahkan unduhan baru saat offline
     setCache(bacaMasterCache());
     // Akun semua pengguna untuk login offline (terpisah dari master agar tidak ikut tertimpa)
     let infoAkun = "";
@@ -437,10 +439,15 @@ export function ProfileScreen() {
   const unduhMaster = async () => {
     setMUnduh(true);
     try {
-      await qc.invalidateQueries({ queryKey: qk.master });
-      await qc.refetchQueries({ queryKey: qk.master });
+      // Ambil langsung dari server: bila gagal harus tampil gagal, bukan diam-diam pakai data lama
+      const baru = await api.get<MasterData>("/api/master-data", 60_000);
+      simpanSnapshot("master", { userId: session?.id ?? null, data: baru });
+      if (baru.scopeKebunId === null && !simpanMasterCache(baru, "(server bawaan)", null)) hapusMasterCache();
+      qc.setQueryData(qk.master, baru);
       await segarkanAkunOfflineDiam(true); // perbarui juga daftar akun login-offline
-      toast.success(`Master data terbaru terunduh (${master?.checklist.length ?? 27} item • ${master?.baraks.length ?? 9} perumahan • ${master?.afdelings.length ?? 4} afdeling • ${master?.users.length ?? 8} user)`);
+      toast.success(`Master data terunduh: ${baru.baraks.length} perumahan, ${baru.baraks.filter((b) => b.koordinat).length} berkoordinat`);
+    } catch (e) {
+      toast.error(`Unduh master GAGAL: ${(e as Error).message}`);
     } finally {
       setMUnduh(false);
     }
