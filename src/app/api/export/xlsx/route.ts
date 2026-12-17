@@ -193,7 +193,7 @@ export async function GET(req: Request) {
   for (const i of inspRows) jumlahFoto.set(i.id, i.hasil.reduce((n, h) => n + h.fotos.length, 0));
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = "MyHome";
+  wb.creator = "Rumah Kita";
   wb.created = new Date();
 
   // ================= Sheet 1 — Papan Kamishibai (persis tabel web) =================
@@ -383,7 +383,7 @@ export async function GET(req: Request) {
   return new Response(new Uint8Array(buf as ArrayBuffer), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="MyHome_Kamishibai_${periodeFile}.xlsx"`,
+      "Content-Disposition": `attachment; filename="RumahKita_Kamishibai_${periodeFile}.xlsx"`,
     },
   });
 }
