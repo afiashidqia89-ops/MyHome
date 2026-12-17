@@ -440,7 +440,13 @@ def sapu_sisa():
 
 
 if __name__ == "__main__":
-    tulis_aset()
+    # Ikon & splash kini memakai gambar brand HPI yang di-commit langsung
+    # (assets/*.png, public/icon-*.png, www/icon-192.png). Render motif lama
+    # DIMATIKAN agar tidak menimpa gambar tersebut; setel RENDER_ASET_LAMA=1
+    # bila ingin kembali ke motif rumah emas bawaan script ini.
+    import os
+    if os.environ.get("RENDER_ASET_LAMA") == "1":
+        tulis_aset()
     terapkan_rename()
     sapu_sisa()
     print("gambar-aset.py: SELESAI")
