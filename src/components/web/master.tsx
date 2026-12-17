@@ -16,7 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { Building2, FileSpreadsheet, Layers3, Loader2, MapPinPlus, Pencil, Plus, Trash2, TreePalm, Upload, Warehouse } from "lucide-react";
+import { Building2, FileSpreadsheet, Filter, Layers3, Loader2, MapPinPlus, Pencil, Plus, Trash2, TreePalm, Upload, Warehouse } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Koordinat } from "@/lib/types";
 
@@ -31,6 +31,8 @@ const TIPE_PERUMAHAN = [
 // Satu bentuk isian untuk pendaftaran DAN ubah data: seluruh rantai + koordinat.
 // Koordinat & kapasitas KOSONG secara bawaan (opsional) — tidak ada angka tebakan.
 const KOSONG_FORM = { estate: "", kebun: "", afdeling: "", perumahan: "", tipe: TIPE_PERUMAHAN[0], kapasitas: "", lat: "", lng: "" };
+
+const FILTER_KOSONG = { cari: "", estate: "", kebun: "", afdeling: "", tipe: "", koordinat: "" };
 
 /** Satu baris tabel = satu rantai Estate › Kebun › Afdeling › Perumahan + koordinat. */
 type Baris = {
@@ -72,6 +74,8 @@ export function WebMaster() {
   const [hapusTarget, setHapusTarget] = useState<Baris | null>(null);
   const [pilih, setPilih] = useState<Set<string>>(new Set());
   const [menghapusMassa, setMenghapusMassa] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filter, setFilter] = useState(FILTER_KOSONG);
 
   // ---------- Unggah XLSX data master ----------
   const [unggahOpen, setUnggahOpen] = useState(false);
@@ -119,9 +123,35 @@ export function WebMaster() {
     }
   }
 
-  const semuaDipilih = baris.length > 0 && baris.every((x) => pilih.has(x.key));
+  // ---------- Filter tabel ----------
+  const unik = (arr: string[]) => [...new Set(arr.filter(Boolean))].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
+  // Pilihan bertingkat: Kebun mengikuti Estate, Afdeling mengikuti Estate + Kebun
+  const diEstate = baris.filter((x) => !filter.estate || x.estate === filter.estate);
+  const diKebun = diEstate.filter((x) => !filter.kebun || x.kebun === filter.kebun);
+  const cari = filter.cari.trim().toLowerCase();
+  const tampil = diKebun.filter((x) =>
+    (!filter.afdeling || x.afdeling === filter.afdeling) &&
+    (!filter.tipe || x.tipe === filter.tipe) &&
+    (!filter.koordinat || (filter.koordinat === "ada") === Boolean(x.koordinat)) &&
+    (!cari || [x.estate, x.kebun, x.afdeling, x.perumahan].join(" ").toLowerCase().includes(cari)),
+  );
+  const jumlahFilter = Object.values(filter).filter((v) => v.trim()).length;
+  // Pilihan centang dikosongkan saat filter berubah agar baris tersembunyi tidak ikut terhapus
+  const ubahFilter = (ubah: Partial<typeof FILTER_KOSONG>) => {
+    setFilter((f) => ({ ...f, ...ubah }));
+    setPilih(new Set());
+  };
+  const daftarFilter: { label: string; nilai: string; opsi: [string, string][]; ubah: (v: string) => void }[] = [
+    { label: "Estate", nilai: filter.estate, opsi: unik(baris.map((x) => x.estate)).map((v) => [v, v]), ubah: (v) => ubahFilter({ estate: v, kebun: "", afdeling: "" }) },
+    { label: "Kebun", nilai: filter.kebun, opsi: unik(diEstate.map((x) => x.kebun)).map((v) => [v, v]), ubah: (v) => ubahFilter({ kebun: v, afdeling: "" }) },
+    { label: "Afdeling", nilai: filter.afdeling, opsi: unik(diKebun.map((x) => x.afdeling)).map((v) => [v, v]), ubah: (v) => ubahFilter({ afdeling: v }) },
+    { label: "Tipe", nilai: filter.tipe, opsi: unik(baris.map((x) => x.tipe)).map((v) => [v, v]), ubah: (v) => ubahFilter({ tipe: v }) },
+    { label: "Koordinat", nilai: filter.koordinat, opsi: [["ada", "Sudah ada"], ["kosong", "Belum ada"]], ubah: (v) => ubahFilter({ koordinat: v }) },
+  ];
+
+  const semuaDipilih = tampil.length > 0 && tampil.every((x) => pilih.has(x.key));
   const sebagianDipilih = pilih.size > 0 && !semuaDipilih;
-  const cekSemua = () => setPilih(semuaDipilih ? new Set() : new Set(baris.map((x) => x.key)));
+  const cekSemua = () => setPilih(semuaDipilih ? new Set() : new Set(tampil.map((x) => x.key)));
   const toggleBaris = (key: string) => {
     const s = new Set(pilih);
     if (s.has(key)) s.delete(key);
@@ -308,6 +338,14 @@ export function WebMaster() {
             <p className="text-[11px] text-slate-500">Satu tabel: Estate → Kebun → Afdeling → Perumahan + Koordinat. Pendaftaran manual dan unggah XLSX memakai format baris yang sama; perubahan langsung tersimpan di server & tersedia ke seluruh APK.</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setFilterOpen((v) => !v)}
+              aria-expanded={filterOpen}
+              className="h-9 border-forest text-[12px] font-semibold text-forest hover:bg-forest-soft"
+            >
+              <Filter className="mr-1.5 h-4 w-4" /> Filter{jumlahFilter ? ` (${jumlahFilter})` : ""}
+            </Button>
             <Button variant="outline" onClick={unduhTemplate} className="h-9 border-forest text-[12px] font-semibold text-forest hover:bg-forest-soft">
               <FileSpreadsheet className="mr-1.5 h-4 w-4" /> Unduh Template
             </Button>
@@ -346,6 +384,30 @@ export function WebMaster() {
           </div>
         </div>
 
+        {filterOpen && (
+          <div className="mt-3 rounded-lg border bg-slate-50 p-3">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
+              <label className="text-[11px] font-semibold text-slate-500">
+                Cari
+                <Input value={filter.cari} onChange={(e) => ubahFilter({ cari: e.target.value })} placeholder="nama perumahan, dll." className="mt-1 h-9 bg-white text-[12px]" />
+              </label>
+              {daftarFilter.map((d) => (
+                <label key={d.label} className="text-[11px] font-semibold text-slate-500">
+                  {d.label}
+                  <select value={d.nilai} onChange={(e) => d.ubah(e.target.value)} className="mt-1 h-9 w-full rounded-md border bg-white px-2 text-[12px] font-normal text-slate-700">
+                    <option value="">Semua</option>
+                    {d.opsi.map(([v, teks]) => <option key={v} value={v}>{teks}</option>)}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => ubahFilter(FILTER_KOSONG)} disabled={!jumlahFilter} className="mt-2 h-7 px-2 text-[11px] text-forest">
+              Reset filter
+            </Button>
+          </div>
+        )}
+        {jumlahFilter > 0 && <p className="mt-2 text-[11px] text-slate-500">Menampilkan {tampil.length} dari {baris.length} baris</p>}
+
         {/* TABEL TUNGGAL — satu baris = satu rantai + koordinat */}
         <div className="mt-3 overflow-x-auto">
           <Table>
@@ -377,7 +439,12 @@ export function WebMaster() {
                   </TableCell>
                 </TableRow>
               )}
-              {baris.map((x) => (
+              {baris.length > 0 && tampil.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={9} className="py-8 text-center text-[11.5px] text-slate-400">Tidak ada data yang cocok dengan filter.</TableCell>
+                </TableRow>
+              )}
+              {tampil.map((x) => (
                 <TableRow key={x.key}>
                   <TableCell>
                     <Checkbox checked={pilih.has(x.key)} onCheckedChange={() => toggleBaris(x.key)} aria-label={`Pilih ${namaBaris(x)}`} className="h-3.5 w-3.5" />
