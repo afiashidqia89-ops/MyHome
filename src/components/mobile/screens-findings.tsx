@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useStore, namaAfdeling, namaBarak } from "@/lib/store";
 import { api } from "@/lib/api";
 import { qk, useInspeksi, useRefresh, useTemuan } from "@/lib/queries";
-import { fmtKoor, fmtTanggal, fmtTanggalWaktu, kartuStatus, kartuStatusDenganPerbaikan } from "@/lib/utils-rl";
+import { fmtKoor, fmtTanggal, fmtTanggalWaktu, kartuStatus, kartuStatusDenganPerbaikan, bolehTindakLanjut } from "@/lib/utils-rl";
 import { lokasiSaatIni } from "@/lib/perangkat";
 import { ScreenHeader } from "@/components/mobile/frame";
 import { KameraBawaan } from "@/components/mobile/kamera";
@@ -115,7 +115,7 @@ export function FindingDetailScreen() {
   const auditee = master?.users.find((u) => u.id === f.auditeeId);
   // Auditee terkait: PIC temuan ATAU di-unit-kan pada lokasi temuan (bisaFollowUp
   // diputuskan server dari binding; fallback auditeeId untuk data offline/demo).
-  const sebagaiAuditee = session.role === "AUDITEE" && (f.bisaFollowUp ?? f.auditeeId === session.id);
+  const sebagaiAuditee = bolehTindakLanjut(f, session, master);
   const sebagaiAuditor = session.role === "AUDITOR" || session.role === "ADMIN";
 
   // FOTO BUKTI ASLI dari KAMERA BAWAAN APLIKASI + GPS ASLI perangkat;
@@ -286,6 +286,16 @@ export function FindingDetailScreen() {
               Tersimpan di perangkat — dikirim ke server saat Sinkron (menu Data) / otomatis begitu online.
             </p>
           </div>
+        )}
+
+        {/* Jelaskan kenapa hanya bisa melihat, agar tidak terlihat seperti tombol hilang */}
+        {!sebagaiAuditee && !sebagaiAuditor && (
+          <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-[12px] text-amber-900">
+            Temuan ini di luar unit akun Anda, sehingga hanya bisa dilihat. Minta admin memeriksa unit (kebun/afdeling/perumahan) akun Anda.
+          </p>
+        )}
+        {sebagaiAuditee && (f.status === "VERIFIED" || f.status === "CLOSED") && (
+          <p className="rounded-xl border bg-white p-3 text-[12px] text-slate-500">Temuan sudah diverifikasi/ditutup auditor, tidak perlu tindak lanjut lagi.</p>
         )}
 
         {sebagaiAuditor && (f.status === "SUBMITTED" || f.status === "VERIFIED") && (
