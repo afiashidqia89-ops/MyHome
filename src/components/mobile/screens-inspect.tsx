@@ -189,6 +189,7 @@ export function InspectScreen() {
   const refresh = useRefresh();
   const [menyimpan, setMenyimpan] = useState(false);
   const [menandai, setMenandai] = useState(false);
+  const [akurasiGps, setAkurasiGps] = useState<number | null>(null);
   const refItem = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const barak = master?.baraks.find((b) => b.id === draft.barakId) ?? null;
@@ -252,11 +253,12 @@ export function InspectScreen() {
   const tagKoordinat = async () => {
     setMenandai(true);
     try {
-      const lok = await lokasiSaatIni();
+      setAkurasiGps(null);
+      const lok = await lokasiSaatIni(40_000, setAkurasiGps);
       store.setDraftGps(lok);
       toast.success(`Koordinat GPS asli ditag — akurasi ±${lok.acc.toFixed(1)} m. Berlaku untuk semua item rumah ini.`);
-      if (lok.acc > 30) {
-        toast.warning("Akurasi rendah (>30 m) — pindah ke tempat terbuka, lalu tag ulang bila perlu.");
+      if (lok.acc > 10) {
+        toast.warning("Akurasi masih di atas 10 m — pindah ke tempat terbuka (jauh dari atap/pohon), lalu tag ulang.");
       }
     } catch (e) {
       toast.error((e as Error).message);
@@ -340,7 +342,7 @@ export function InspectScreen() {
                   di bawah atap) — koordinat lama diganti dengan yang lebih presisi. */}
               <Button onClick={tagKoordinat} disabled={menandai} variant="outline" className="mt-2 h-9 w-full border-dashed text-[12px] text-forest hover:bg-forest-soft">
                 {menandai ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Crosshair className="mr-1.5 h-3.5 w-3.5" />}
-                {menandai ? "Mengambil koordinat baru..." : "Tag Ulang Koordinat (perbaiki akurasi)"}
+                {menandai ? `Mencari sinyal terbaik${akurasiGps === null ? "..." : ` ±${akurasiGps.toFixed(0)} m`}` : "Tag Ulang Koordinat (perbaiki akurasi)"}
               </Button>
             </>
           ) : (
@@ -348,7 +350,7 @@ export function InspectScreen() {
               <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">Tekan tombol saat Anda berada di perumahan. Koordinat diambil <b>1 kali</b> per pemeriksaan rumah — bukan dari koordinat foto.</p>
               <Button onClick={tagKoordinat} disabled={menandai} className="mt-2 h-10 w-full bg-forest text-[13px] font-bold hover:bg-forest-deep">
                 {menandai ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Crosshair className="mr-1.5 h-4 w-4" />}
-                {menandai ? "Menandai koordinat..." : "Tag Koordinat Sekarang"}
+                {menandai ? `Mencari sinyal terbaik${akurasiGps === null ? "..." : ` ±${akurasiGps.toFixed(0)} m`}` : "Tag Koordinat Sekarang"}
               </Button>
             </>
           )}

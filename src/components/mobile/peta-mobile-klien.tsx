@@ -22,7 +22,7 @@ function LokasiSaya() {
   const cari = async () => {
     setMencari(true);
     try {
-      const lok = await lokasiSaatIni();
+      const lok = await lokasiSaatIni(15_000);
       setPosisi([lok.lat, lok.lng]);
       map.flyTo([lok.lat, lok.lng], Math.max(map.getZoom(), 16), { duration: 0.9 });
       toast.success(`Lokasi perangkat ditemukan (±${lok.acc.toFixed(0)} m) — titik biru di peta`);

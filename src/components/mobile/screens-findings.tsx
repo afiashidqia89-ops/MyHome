@@ -121,7 +121,7 @@ export function FindingDetailScreen() {
   // FOTO BUKTI ASLI dari KAMERA BAWAAN APLIKASI + GPS ASLI perangkat;
   // GPS gagal → koordinat perumahan dari master data (bukan angka acak).
   const bukaKameraBukti = async () => {
-    const lok = await lokasiSaatIni().catch(() => null);
+    const lok = await lokasiSaatIni(10_000).catch(() => null);
     const barak = master?.baraks.find((b) => b.id === f.barakId);
     const lat = lok?.lat ?? barak?.koordinat?.lat ?? 0;
     const lng = lok?.lng ?? barak?.koordinat?.lng ?? 0;
