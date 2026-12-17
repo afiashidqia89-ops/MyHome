@@ -333,3 +333,15 @@ export function unduhFile(blobUrl: string, filename: string) {
   a.download = filename;
   a.click();
 }
+
+/** Boleh mengirim tindak lanjut? Data temuan di HP bisa berasal dari unduhan akun LAIN
+ *  (mis. auditor di HP yang sama), sehingga bisaFollowUp=false di cache tidak boleh
+ *  langsung dipercaya — cek juga PIC & unit akun yang sedang login. Server tetap memvalidasi. */
+export function bolehTindakLanjut(
+  f: { auditeeId?: string; barakId: string; bisaFollowUp?: boolean },
+  sesi: (SesiScope & { id: string }) | null | undefined,
+  master: MasterData | null | undefined,
+): boolean {
+  if (sesi?.role !== "AUDITEE") return false;
+  return f.bisaFollowUp === true || f.auditeeId === sesi.id || barakSesuaiBinding(master, sesi).some((b) => b.id === f.barakId);
+}
