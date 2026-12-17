@@ -63,8 +63,14 @@ export function tambahAntrean(op: Omit<OpAntrean, "id" | "dibuat">): boolean {
   const list = bacaAntrean();
   list.push({ ...op, id: idBaru(), dibuat: new Date().toISOString() });
   if (simpanAntrean(list)) return true;
-  // Kuota penuh: buang cache baca (snapshot) yang bisa ditarik ulang dari server, coba lagi
-  for (const nama of ["inspeksi", "temuan", "aktivitas", "users"] as const) {
+  // Kuota penuh: kosongkan foto di riwayat dulu (teks & status tetap bisa dilihat offline)
+  for (const nama of ["inspeksi", "temuan"] as const) {
+    const snap = bacaSnapshot(nama);
+    if (snap) simpanSnapshot(nama, potongFoto(snap));
+    if (simpanAntrean(list)) return true;
+  }
+  // Masih penuh: buang cache baca (snapshot) yang bisa ditarik ulang dari server, coba lagi
+  for (const nama of ["aktivitas", "users", "temuan", "inspeksi"] as const) {
     hapusSnapshot(nama);
     if (simpanAntrean(list)) return true;
   }
@@ -135,7 +141,7 @@ export type NamaSnap = "session" | "master" | "inspeksi" | "temuan" | "users" | 
 
 /** Buang isi foto (dataUrl besar) agar snapshot muat di kuota localStorage. */
 function potongFoto(data: unknown): unknown {
-  if (typeof data === "string") return data.length > 120_000 ? "" : data;
+  if (typeof data === "string") return data.startsWith("data:") ? "" : data;
   if (Array.isArray(data)) return data.map(potongFoto);
   if (data && typeof data === "object") {
     const out: Record<string, unknown> = {};
@@ -389,6 +395,26 @@ export async function verifikasiAkunOffline(username: string, password: string):
   }
 }
 
+const PREFIK_TOKEN = "rl_token_akun:";
+
+/** Simpan sesi & token hasil login ONLINE agar login offline tidak menghilangkan hak kirim. */
+export function ingatSesiOnline(user: import("./types").SessionUser, token: string) {
+  simpanSnapshot("session", { authenticated: true as const, user });
+  try {
+    window.localStorage.setItem(PREFIK_TOKEN + user.id, token);
+  } catch {
+    /* penyimpanan penuh — login online berikutnya akan mencoba lagi */
+  }
+}
+
+export function tokenTersimpan(userId: string): string | null {
+  try {
+    return window.localStorage.getItem(PREFIK_TOKEN + userId);
+  } catch {
+    return null;
+  }
+}
+
 /** Sesi fallback saat /api/auth/me tidak terjangkau: hanya jika ada token di perangkat. */
 export function sesiFallback(): { authenticated: true; user: import("./types").SessionUser } | null {
   if (!getToken()) return null;
@@ -523,7 +549,14 @@ async function kirimOp(op: OpAntrean, token: string, catatan: string[]): Promise
 }
 
 /** Kirim seluruh antrean ke server, berurutan. Aman dipanggil berkali-kali. */
-export async function sinkronAntrean(): Promise<HasilSinkron> {
+let sinkronBerjalan: Promise<HasilSinkron> | null = null;
+export function sinkronAntrean(): Promise<HasilSinkron> {
+  // Tombol Sinkron + sinkron otomatis bisa terpicu bersamaan → pakai proses yang sama
+  sinkronBerjalan ??= jalankanSinkron().finally(() => { sinkronBerjalan = null; });
+  return sinkronBerjalan;
+}
+
+async function jalankanSinkron(): Promise<HasilSinkron> {
   const hasil: HasilSinkron = { waktu: new Date().toISOString(), kirim: 0, gagal: 0, sisa: 0, catatan: [] };
   const token = getToken();
   if (!token || token === "offline") {

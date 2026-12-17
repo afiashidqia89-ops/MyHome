@@ -184,12 +184,13 @@ export function useInspeksi(enabled = true) {
         return gabung;
       } catch (e) {
         const snap = bacaSnapshot<{ inspeksi: Inspection[] }>("inspeksi");
-        if (bisaCadangan(e) && snap) return { inspeksi: gabungAntrean(snap.inspeksi) };
+        // Belum pernah ada snapshot pun, pemeriksaan di HP tetap harus tampil
+        if (bisaCadangan(e)) return { inspeksi: gabungAntrean(snap?.inspeksi ?? []) };
         throw e;
       }
     },
     enabled,
-    select: (d) => d.inspeksi,
+    select: (d) => gabungAntrean(d.inspeksi), // antrean digabung saat dibaca → status peta langsung berubah
   });
 }
 
