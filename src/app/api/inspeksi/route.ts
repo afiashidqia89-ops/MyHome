@@ -262,6 +262,11 @@ export async function POST(req: Request) {
   } catch (e) {
     // Balas JSON berisi sebab asli agar terbaca di laporan sinkron aplikasi
     // (sebelumnya 500 kosong tanpa petunjuk).
+    // Kiriman ganda bersamaan: permintaan lain sudah menyimpan ID ini lebih dulu → anggap berhasil.
+    if ((e as { code?: string }).code === "P2002" && body.id) {
+      const ada = await db.inspeksi.findUnique({ where: { id: body.id }, include: includeBarak });
+      if (ada) return Response.json({ inspeksi: serialize(ada), temuanDibuat: 0, sudahTersinkron: true });
+    }
     console.error("POST /api/inspeksi gagal:", e);
     return Response.json({ error: `Server gagal menyimpan pemeriksaan: ${(e as Error).message?.slice(0, 200) ?? "kesalahan tak dikenal"}` }, { status: 500 });
   }
