@@ -55,8 +55,13 @@ export async function GET(req: Request) {
   // pemeriksaan yang dibuat SEBELUM fitur "item merah otomatis jadi temuan"
   // tidak pernah muncul di daftar follow up auditee.
   await isiTemuanMerahTerlewat(scope);
+  // ?semua=1 = unduhan offline HP: seluruh temuan (disaring saat ditampilkan)
+  const semua = url.searchParams.get("semua") === "1";
+  const ringan = url.searchParams.get("ringan") === "1";
   const where: Prisma.TemuanWhereInput = {};
-  if (me.role === "AUDITEE") {
+  if (semua) {
+    // tanpa batasan unit
+  } else if (me.role === "AUDITEE") {
     // AUDITEE: temuan yang ditugaskan kepadanya ATAU temuan pada unit tempat
     // dia terdaftar (binding estate/kebun/afdeling/perumahan) — "auditee terkait"
     // selalu bisa melihat & menindaklanjuti temuan di unitnya, walau PIC belum
@@ -74,9 +79,9 @@ export async function GET(req: Request) {
 
   const rows = await db.temuan.findMany({
     where,
-    include,
+    include: ringan ? { tindakLanjut: { ...include.tindakLanjut, include: { fotos: { take: 0 }, oleh: true } } } : include,
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take: semua ? 1000 : 200,
   });
   return Response.json({
     temuan: rows.map((f) => ({
