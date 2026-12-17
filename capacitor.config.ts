@@ -19,7 +19,7 @@ const config: CapacitorConfig = {
   // Nama launcher (di bawah ikon APK): variabel repo GitHub APP_NAME
   // (Settings → Secrets and variables → Actions → Variables) → bila kosong,
   // pakai nilai di bawah. Ganti nilai di bawah untuk mengubah permanen.
-  appName: process.env.APP_NAME || "MyHome",
+  appName: process.env.APP_NAME || "Rumah Kita",
   // Folder web statis bawaan — DIISI oleh `npm run build:www`
   // (export Next.js + API routes dihapus) sebelum `npx cap sync android`.
   webDir: "www",
