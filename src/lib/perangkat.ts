@@ -74,23 +74,79 @@ async function pastikanIzinLokasi(): Promise<void> {
   }
 }
 
-/** Ambil koordinat GPS ASLI perangkat (high accuracy). Gagal → lempar error (tidak ada koordinat palsu). */
-export async function lokasiSaatIni(batasWaktuMs = 15_000): Promise<Lokasi> {
+const TARGET_AKURASI_M = 8; // sebagus ini → langsung dikunci
+const CUKUP_AKURASI_M = 10; // setelah 15 dtk, sebagus ini sudah diterima
+const MIN_PANTAU_MS = 4_000; // beri waktu GPS "memanas" sebelum mengunci
+
+/** Ambil koordinat GPS ASLI: pantau beberapa bacaan, pakai yang akurasinya terbaik.
+ *  Berhenti saat akurasi sudah baik atau batas waktu habis (hasil terbaik dipakai).
+ *  Gagal tanpa satu bacaan pun → lempar error (tidak ada koordinat palsu). */
+export async function lokasiSaatIni(
+  batasWaktuMs = 40_000,
+  onProgres?: (akurasi: number) => void,
+): Promise<Lokasi> {
   await pastikanIzinLokasi(); // dialog izin muncul di sini bila belum diizinkan
-  try {
-    const pos = await Geolocation.getCurrentPosition({
-      enableHighAccuracy: true,
-      timeout: batasWaktuMs,
-      maximumAge: 0,
-    });
-    return {
-      lat: pos.coords.latitude,
-      lng: pos.coords.longitude,
-      acc: pos.coords.accuracy ?? 10,
-    };
-  } catch (e) {
-    throw pesanErrorLokasi(e);
+  if (diApk()) {
+    const izin = await Geolocation.checkPermissions().catch(() => null);
+    if (izin && izin.location !== "granted") {
+      throw new Error("Lokasi akurat belum diizinkan — Pengaturan HP → Aplikasi → MyHome → Izin → Lokasi → aktifkan \"Gunakan lokasi akurat\".");
+    }
   }
+
+  return new Promise<Lokasi>((resolve, reject) => {
+    const mulai = Date.now();
+    let terbaik: Lokasi | null = null;
+    let idPantau: string | null = null;
+    let selesai = false;
+    let galatTerakhir: unknown = new Error("timeout");
+
+    const hentikan = () => {
+      if (idPantau !== null) void Geolocation.clearWatch({ id: idPantau });
+    };
+    const tutup = () => {
+      if (selesai) return;
+      selesai = true;
+      clearTimeout(batas);
+      clearInterval(periksa);
+      hentikan();
+      if (terbaik) resolve(terbaik);
+      else reject(pesanErrorLokasi(galatTerakhir));
+    };
+    const nilai = () => {
+      if (!terbaik) return;
+      const lama = Date.now() - mulai;
+      if (lama < MIN_PANTAU_MS) return;
+      if (terbaik.acc <= TARGET_AKURASI_M || (lama >= 15_000 && terbaik.acc <= CUKUP_AKURASI_M)) tutup();
+    };
+    const batas = setTimeout(tutup, batasWaktuMs);
+    const periksa = setInterval(nilai, 1_000);
+
+    Geolocation.watchPosition(
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
+      (pos, err) => {
+        if (selesai) return;
+        if (err || !pos) {
+          if (err) galatTerakhir = err;
+          return;
+        }
+        const acc = pos.coords.accuracy ?? 999;
+        if (!terbaik || acc < terbaik.acc) {
+          terbaik = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc };
+        }
+        onProgres?.(terbaik.acc);
+        nilai();
+      },
+    ).then(
+      (id) => {
+        idPantau = id;
+        if (selesai) hentikan();
+      },
+      (e) => {
+        galatTerakhir = e;
+        tutup();
+      },
+    );
+  });
 }
 
 // ---------------- KAMERA BAWAAN APLIKASI (getUserMedia) ----------------
