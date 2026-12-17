@@ -8,7 +8,8 @@ import { autoSinkron, bacaSinkronTerakhir, bacaSnapshot, hapusAkunSemua, hapusSn
 import type { HasilSinkron } from "@/lib/offline";
 import { VERSI_APLIKASI, bandingkanVersi } from "@/lib/version";
 import { cn } from "@/lib/utils";
-import { qk, useRefresh } from "@/lib/queries";
+import { qk, unduhTransaksi, useRefresh } from "@/lib/queries";
+import { hapusSandiTertunda, pulihkanSesiOnline, simpanSandiTertunda } from "@/lib/sesi-online";
 import { fmtTanggalWaktu, ringkasBinding } from "@/lib/utils-rl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,11 @@ export function LoginScreen() {
       );
       setToken(res.token); // sesi Bearer — tetap hidup di iframe preview & WebView Capacitor
       ingatSesiOnline(res.user, res.token);
+      void hapusSandiTertunda();
+      // Data transaksi ikut diunduh begitu login online, tidak menunggu layar dibuka
+      void unduhTransaksi()
+        .then(() => Promise.all([qc.invalidateQueries({ queryKey: qk.inspeksi }), qc.invalidateQueries({ queryKey: qk.temuan })]))
+        .catch(() => toast.warning("Data transaksi belum terunduh — tekan Unduh Master Data Terbaru di menu Data."));
       void simpanAkun(res.user, sandiEfektif); // cache utk login OFFLINE berikutnya
       void segarkanAkunOfflineDiam(); // daftar semua akun utk login offline user lain (maks 1x/6 jam)
       qc.setQueryData(qk.session, { authenticated: true as const, user: res.user });
@@ -91,12 +97,13 @@ export function LoginScreen() {
         }
         const u = await verifikasiAkunOffline(nama, sandiEfektif);
         if (u) {
+          await simpanSandiTertunda(u.username, sandiEfektif); // dipakai otomatis saat ada sinyal
           setToken(tokenTersimpan(u.id) ?? "offline"); // pakai lagi token online akun ini bila ada
           // Simpan sesi agar aplikasi tetap membuka akun INI saat dimuat ulang tanpa internet
           simpanSnapshot("session", { authenticated: true as const, user: u });
           qc.setQueryData(qk.session, { authenticated: true as const, user: u });
           setMobileScreen(layarAwal(u.role));
-          toast.info(`MODE OFFLINE — halo ${u.nama}. Data baru disimpan di perangkat; untuk mengirim ke server login ulang saat online.`);
+          toast.info(`MODE OFFLINE — halo ${u.nama}. Data baru disimpan di perangkat; untuk mengirim ke server akan tersambung otomatis saat ada sinyal.`);
           return;
         }
         toast.error(
@@ -113,7 +120,10 @@ export function LoginScreen() {
   };
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-forest-deep via-forest to-forest-deep text-white">
+    <div className="relative flex h-full flex-col overflow-hidden bg-forest-deep text-white">
+      {/* Latar foto perumahan kebun + lapisan gelap agar judul tetap terbaca */}
+      <img src="/login-cover-mobile.jpg" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/60 via-black/15 to-black/35" />
       {/* Gear kanan-atas: Set IP, data master offline, update aplikasi */}
       <button
         onClick={() => setPengaturan(true)}
@@ -122,14 +132,14 @@ export function LoginScreen() {
       >
         <Settings className="h-4 w-4" />
       </button>
-      <div className="flex-1 overflow-y-auto thin-scroll px-5 py-6">
+      <div className="relative z-10 flex-1 overflow-y-auto thin-scroll px-5 py-6">
       <div className="flex flex-col items-center pt-6 text-center">
         <LogoMark size={64} />
         <h1 className="mt-2 text-xl font-extrabold">MyHome</h1>
-        <p className="text-[12px] text-white/60">Kamishibai Emplasemen Perumahan — Sistem Produksi</p>
+        <p className="text-[12px] text-white/90">Kamishibai Emplasemen Perumahan — Sistem Produksi</p>
       </div>
 
-      <div className="mt-6 rounded-2xl bg-white p-4 text-slate-800 shadow-xl">
+      <div className="mt-6 rounded-2xl bg-white/95 p-4 text-slate-800 shadow-xl">
         <p className="text-[15px] font-bold text-forest">Masuk ke Akun Anda</p>
         <div className="mt-3 space-y-3">
           <div>
@@ -441,12 +451,16 @@ export function ProfileScreen() {
     setMUnduh(true);
     try {
       // Ambil langsung dari server: bila gagal harus tampil gagal, bukan diam-diam pakai data lama
+      await pulihkanSesiOnline();
       const baru = await api.get<MasterData>("/api/master-data", 60_000);
       simpanSnapshot("master", { userId: session?.id ?? null, data: baru });
       if (baru.scopeKebunId === null && !simpanMasterCache(baru, "(server bawaan)", null)) hapusMasterCache();
       qc.setQueryData(qk.master, baru);
       await segarkanAkunOfflineDiam(true); // perbarui juga daftar akun login-offline
-      toast.success(`Master data terunduh: ${baru.baraks.length} perumahan, ${baru.baraks.filter((b) => b.koordinat).length} berkoordinat`);
+      const trx = await unduhTransaksi();
+      await qc.invalidateQueries({ queryKey: qk.inspeksi });
+      await qc.invalidateQueries({ queryKey: qk.temuan });
+      toast.success(`Terunduh: ${baru.baraks.length} perumahan (${baru.baraks.filter((b) => b.koordinat).length} berkoordinat), ${trx.pemeriksaan} pemeriksaan, ${trx.temuan} temuan`);
     } catch (e) {
       toast.error(`Unduh master GAGAL: ${(e as Error).message}`);
     } finally {
@@ -492,6 +506,7 @@ export function ProfileScreen() {
 
   const keluar = async () => {
     try { await api.post("/api/auth/logout"); } catch { /* abaikan */ }
+    await hapusSandiTertunda();
     clearToken();
     setMobileScreen("login");
     window.location.reload();
