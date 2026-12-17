@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
-import { api, apiUrl, clearToken, getServerUrl, getToken, normalisasiServerUrl, setServerUrl, setToken, unduhExport } from "@/lib/api";
+import { api, apiUrl, clearToken, getServerUrl, normalisasiServerUrl, setServerUrl, setToken, unduhExport } from "@/lib/api";
 import { bacaMasterCache, hapusMasterCache, simpanMasterCache } from "@/lib/master-cache";
 import type { MasterCache } from "@/lib/master-cache";
-import { autoSinkron, bacaKodePerangkat, bacaSinkronTerakhir, bacaSnapshot, hapusAkunSemua, hitungAntrean, jumlahAkunOffline, praMuatModulOffline, segarkanAkunOfflineDiam, simpanAkun, simpanKodePerangkat, simpanSnapshot, sinkronAntrean, unduhAkunOffline, verifikasiAkunOffline } from "@/lib/offline";
+import { autoSinkron, bacaSinkronTerakhir, bacaSnapshot, hapusAkunSemua, hitungAntrean, jumlahAkunOffline, praMuatModulOffline, segarkanAkunOfflineDiam, simpanAkun, simpanSnapshot, sinkronAntrean, unduhAkunOffline, verifikasiAkunOffline } from "@/lib/offline";
 import type { HasilSinkron } from "@/lib/offline";
 import { VERSI_APLIKASI, bandingkanVersi } from "@/lib/version";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { CheckCircle2, Database, Download, ExternalLink, FileJson, FileSpreadsheet, HardDriveDownload, Loader2, LockKeyhole, LogOut, RefreshCw, Server, Settings, Upload, Wifi, X } from "lucide-react";
+import { CheckCircle2, Database, Download, ExternalLink, FileJson, FileSpreadsheet, Loader2, LogOut, RefreshCw, Server, Settings, Upload, Wifi, X } from "lucide-react";
 import { ScreenHeader, layarAwal } from "@/components/mobile/frame";
 import type { SessionUser } from "@/lib/types";
 
@@ -130,9 +130,6 @@ export function LoginScreen() {
 
       <div className="mt-6 rounded-2xl bg-white p-4 text-slate-800 shadow-xl">
         <p className="text-[15px] font-bold text-forest">Masuk ke Akun Anda</p>
-        <p className="mt-0.5 flex items-center gap-1 text-[12px] text-slate-500">
-          <LockKeyhole className="h-3 w-3" /> Akun otomatis terikat kebun tempat Anda didaftarkan — tidak perlu memilih kebun.
-        </p>
         <div className="mt-3 space-y-3">
           <div>
             <Label className="text-[13px] text-slate-500">Nama Pengguna</Label>
@@ -146,11 +143,7 @@ export function LoginScreen() {
             {kirim ? <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Memverifikasi...</> : "Masuk"}
           </Button>
         </div>
-        <p className="mt-3 rounded-lg bg-gold-soft p-2 text-[12px] leading-relaxed text-gold-deep">
-          Akun didaftarkan oleh admin kebun (tanpa email) dengan binding unit. Lupa sandi? Hubungi admin kebun / IT corporate.
-        </p>
       </div>
-      <p className="mt-4 text-center text-[12px] text-white/50">Login terikat peran: AUDITOR / AUDITEE / ADMIN</p>
       </div>
       {pengaturan && <PengaturanPerangkat onTutup={() => setPengaturan(false)} />}
     </div>
@@ -170,14 +163,12 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
   const [update, setUpdate] = useState<StatusAksi | "tersedia">("idle");
   const [infoUpdate, setInfoUpdate] = useState("");
   const [versiServer, setVersiServer] = useState<{ versi: string; urlUnduh: string | null } | null>(null);
-  const [antre, setAntre] = useState(0);
   const [sink, setSink] = useState<StatusAksi>("idle");
   const [infoSink, setInfoSink] = useState("");
   const [sinkronTerakhir, setSinkronTerakhir] = useState<HasilSinkron | null>(null);
 
   useEffect(() => {
     setCache(bacaMasterCache());
-    setAntre(hitungAntrean());
     setSinkronTerakhir(bacaSinkronTerakhir());
   }, []);
 
@@ -221,13 +212,6 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
       setUji("gagal");
       setInfoUji(`Gagal terhubung: ${(e as Error).message} — cek IP/port & jaringan`);
     }
-  };
-
-  const pakaiBawaan = () => {
-    setServerUrl(null);
-    setIp("");
-    setUji("idle");
-    setInfoUji("Memakai server bawaan — tempat aplikasi ini dilayani.");
   };
 
   /** INTI unduh master + akun — dipakai tombol "Unduh Master" DAN otomatis
@@ -280,7 +264,6 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
     }
     try {
       const h = await sinkronAntrean();
-      setAntre(h.sisa);
       setSinkronTerakhir(h);
       if (h.kirim > 0) {
         setSink("ok");
@@ -370,36 +353,11 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
             </Button>
           </div>
           {garisStatus(infoUji, uji)}
-          <button onClick={pakaiBawaan} className="mt-1.5 w-full rounded-lg py-1.5 text-[13px] font-semibold text-slate-500 hover:bg-slate-50 hover:text-forest">
-            Pakai Server Bawaan
-          </button>
         </section>
 
-        {/* ---------- DATA OFFLINE & SINKRONISASI (digabung: cache master + antrean kiriman) ---------- */}
+        {/* ---------- AKSI DATA OFFLINE (tombol unduh & sinkron) ---------- */}
         <section className="rounded-xl border bg-white p-3">
-          <p className="flex items-center gap-1.5 text-[13px] font-bold text-slate-500"><HardDriveDownload className="h-3.5 w-3.5 text-forest" /> DATA OFFLINE &amp; SINKRONISASI</p>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-slate-600">
-            {cache
-              ? <>Cache master: <b>{cache.data.baraks.length} perumahan</b> • {cache.data.afdelings.length} afdeling • {cache.data.checklist.length} item — diunduh {fmtTanggalWaktu(cache.diunduh)}.</>
-              : "Cache master belum ada — simpan IP di atas (otomatis mengunduh) atau tekan Unduh Master."}
-          </p>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-slate-600">
-            {antre > 0
-              ? <b className="text-amber-700">{antre} data menunggu dikirim saat online.</b>
-              : "Semua data sudah tersinkron dengan server."}
-            {sinkronTerakhir ? ` Sinkron terakhir: ${fmtTanggalWaktu(sinkronTerakhir.waktu)}.` : ""}
-          </p>
-          <div className="mt-2">
-            <Label className="text-[13px] text-slate-500">Kode perangkat (isi bila diminta admin)</Label>
-            <Input
-              defaultValue={bacaKodePerangkat()}
-              onChange={(e) => simpanKodePerangkat(e.target.value)}
-              placeholder="kosongkan bila tidak ada"
-              autoCapitalize="none"
-              className="mt-1 h-10 text-[14px]"
-            />
-          </div>
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <Button onClick={unduhMaster} disabled={unduh === "jalan"} className="h-10 bg-forest text-[13.5px] font-bold hover:bg-forest-deep">
               {unduh === "jalan" ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-1 h-3.5 w-3.5" />} Unduh Master
             </Button>
@@ -414,9 +372,6 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
           )}
           {garisStatus(infoUnduh, unduh)}
           {garisStatus(infoSink, sink)}
-          <p className="mt-1 text-[11.5px] leading-relaxed text-slate-400">
-            Menyimpan ALAMAT SERVER (Set IP) yang terhubung OTOMATIS mengunduh Data Master + daftar akun ke perangkat — tanpa perlu menekan Unduh Master. Setelah itu SEMUA akun terdaftar bisa login walau HP tanpa internet, dan pemeriksaan, temuan, tindak lanjut &amp; verifikasi yang dibuat saat offline masuk antrean perangkat lalu terkirim otomatis saat online ({jumlahAkunOffline()} akun tersimpan di HP ini).
-          </p>
         </section>
 
         {/* ---------- UPDATE APLIKASI ---------- */}
@@ -538,24 +493,21 @@ export function ProfileScreen() {
     <div className="flex h-full flex-col">
       <ScreenHeader title="Data" />
       <div className="flex-1 overflow-y-auto thin-scroll p-3">
-        {getToken() === "offline" && (
-          <div className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-[13.5px] leading-relaxed text-amber-900">
-            <p className="font-bold">Mode offline</p>
-            <p className="mt-0.5">Aplikasi tetap bisa dipakai seperti biasa. Untuk mengirim data ke server, keluar lalu login ulang saat HP online — data yang menunggu tetap aman di perangkat.</p>
-          </div>
-        )}
         <div className="rounded-xl border bg-white p-3">
-          <p className="text-[13px] font-bold text-slate-500">SERVER & SINKRONISASI</p>
-          <div className="mt-2 space-y-1.5 text-[13px] text-slate-600">
-            <p className="flex items-center gap-1.5"><Server className="h-3.5 w-3.5 text-forest" /> API: <span className="truncate">/api (server ini • PostgreSQL Neon-ready)</span></p>
-            <p className="flex items-center gap-1.5"><Database className="h-3.5 w-3.5 text-forest" /> Status: {cekKoneksi === "ok" ? serverInfo : cekKoneksi === "cek" ? "menguji..." : cekKoneksi === "gagal" ? "tidak terhubung" : "sudah terhubung sejak login"}</p>
-          </div>
-          <div className="mt-2 flex gap-2">
+          <div className="flex gap-2">
             <Button variant="outline" onClick={ujiServer} className="h-10 flex-1 text-[13.5px] text-forest">
               {cekKoneksi === "cek" ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="mr-1 h-3.5 w-3.5" />} Uji Koneksi
             </Button>
             <Button variant="outline" onClick={refresh} className="h-10 flex-1 text-[13.5px] text-forest"><Database className="mr-1 h-3.5 w-3.5" /> Refresh Data</Button>
           </div>
+          {(cekKoneksi === "ok" || cekKoneksi === "gagal") && (
+            <p className={cn(
+              "mt-2 rounded-lg px-2 py-1.5 text-[12.5px]",
+              cekKoneksi === "ok" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-600",
+            )}>
+              {cekKoneksi === "ok" ? `Koneksi baik — ${serverInfo}` : "Tidak terhubung ke server — cek alamat IP (Set IP) & jaringan."}
+            </p>
+          )}
           <div className="mt-2 rounded-lg bg-slate-50 p-2 text-[12.5px] text-slate-600">
             <p><b>{antre}</b> data menunggu dikirim saat online{antre > 0 ? " — pemeriksaan/temuan buatan offline aman di perangkat" : ""}.</p>
           </div>

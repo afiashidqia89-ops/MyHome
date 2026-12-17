@@ -2,49 +2,33 @@
 // ============================================================
 // MyHome — BERANDA (layar pertama SEMUA peran setelah login)
 //
-// Isi:
-//   • Kartu sapaan (nama, jabatan, peran, binding unit)
-//   • Banner aksi utama per peran: lanjutkan draft / mulai pemeriksaan /
-//     tugas tindak lanjut / pantau corporate
-//   • Kartu status ANTREAN OFFLINE (pengiriman manual lewat menu Data)
-//   • Statistik ringkas periode aktif + akses cepat menu
+// Isi (diringkas sesuai permintaan — tanpa baris binding,
+// tanpa banner aksi utama, tanpa blok status sinkronisasi):
+//   • Kartu sapaan (nama, jabatan, peran)
+//   • Statistik ringkas periode aktif
+//   • Akses cepat menu
 // ============================================================
-import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { useInspeksi, useTemuan } from "@/lib/queries";
-import { bacaSinkronTerakhir, hitungAntrean } from "@/lib/offline";
-import type { HasilSinkron } from "@/lib/offline";
-import { fmtTanggalWaktu, ringkasBinding } from "@/lib/utils-rl";
 import { ScreenHeader } from "@/components/mobile/frame";
 import { LogoMark } from "@/components/mobile/screens-core";
-import { Camera, ClipboardCheck, Database, Flag, Hammer, MapPinned, Wrench } from "lucide-react";
+import { Camera, Database, Flag, MapPinned, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function BerandaScreen() {
-  const { session, master, draft, setMobileScreen } = useStore();
+  const { session, master, setMobileScreen } = useStore();
   const { data: inspections = [] } = useInspeksi(true);
   const { data: findings = [] } = useTemuan(true);
-  const [antre, setAntre] = useState(0);
-  const [sinkronTerakhir, setSinkronTerakhir] = useState<HasilSinkron | null>(null);
-
-  useEffect(() => {
-    setAntre(hitungAntrean());
-    setSinkronTerakhir(bacaSinkronTerakhir());
-  }, []);
 
   if (!session) return null;
 
   const auditor = session.role === "AUDITOR";
-  const auditee = session.role === "AUDITEE";
   const periode = master?.periodeAktif ?? "";
 
   const pemeriksaanPeriode = inspections.filter(
     (i) => i.periode === periode && i.results.some((r) => r.status !== null),
   );
   const temuanAktif = findings.filter((f) => f.status !== "CLOSED");
-  const tugasSaya = auditee
-    ? findings.filter((f) => (f.bisaFollowUp ?? f.auditeeId === session.id) && (f.status === "OPEN" || f.status === "IN_PROGRESS"))
-    : temuanAktif.filter((f) => f.status === "OPEN");
 
   return (
     <div className="flex h-full flex-col">
@@ -61,54 +45,6 @@ export function BerandaScreen() {
             </div>
             <span className="ml-auto shrink-0 rounded bg-gold px-2 py-0.5 text-[11px] font-bold text-forest-deep">{session.role}</span>
           </div>
-          <p className="mt-2 flex items-center gap-1 text-[11.5px] text-white/75">
-            Binding: {ringkasBinding(session.bindings, "Corporate — seluruh kebun")}
-          </p>
-        </div>
-
-        {/* ---- BANNER AKSI UTAMA (per peran) ---- */}
-        {auditor && draft.barakId ? (
-          <button onClick={() => setMobileScreen("inspect")} className="w-full rounded-2xl border-2 border-gold bg-gold-soft p-4 text-left transition hover:brightness-105">
-            <p className="flex items-center gap-1.5 text-[13.5px] font-bold text-forest-deep"><Camera className="h-4 w-4" /> DRAFT PEMERIKSAAN BELUM DISIMPAN</p>
-            <p className="mt-1 text-[12px] text-slate-600">Anda punya pemeriksaan yang sedang berjalan. Lanjutkan menilai item lalu simpan — data masuk perangkat, dikirim otomatis saat online atau lewat menu Data.</p>
-            <span className="mt-2 inline-flex items-center gap-1 rounded-lg bg-forest px-3 py-1.5 text-[12px] font-bold text-white">Lanjutkan Draft <ClipboardCheck className="h-3.5 w-3.5" /></span>
-          </button>
-        ) : auditor ? (
-          <button onClick={() => setMobileScreen("peta")} className="w-full rounded-2xl bg-forest p-4 text-left text-white transition hover:bg-forest-deep">
-            <p className="flex items-center gap-1.5 text-[13.5px] font-bold"><Camera className="h-4 w-4" /> MULAI PEMERIKSAAN HARI INI</p>
-            <p className="mt-1 text-[12px] text-white/80">Pilih perumahan lewat Peta Rumah, tag koordinat sekali, nilai 27 item, lalu simpan (aman walau sinyal lemah).</p>
-            <span className="mt-2 inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1.5 text-[12px] font-bold">Buka Peta Rumah <MapPinned className="h-3.5 w-3.5" /></span>
-          </button>
-        ) : auditee ? (
-          <button onClick={() => setMobileScreen("followup")} className="w-full rounded-2xl bg-forest p-4 text-left text-white transition hover:bg-forest-deep">
-            <p className="flex items-center gap-1.5 text-[13.5px] font-bold"><Wrench className="h-4 w-4" /> TUGAS TINDAK LANJUT ANDA</p>
-            <p className="mt-1 text-[12px] text-white/80">
-              {tugasSaya.length > 0
-                ? `${tugasSaya.length} temuan menunggu perbaikan/bukti dari Anda. Kerjakan lalu kirim foto bukti lewat menu Follow Up.`
-                : "Tidak ada temuan aktif pada unit Anda — bagus! Temuan baru dari auditor akan muncul di sini."}
-            </p>
-            <span className="mt-2 inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1.5 text-[12px] font-bold">Buka Follow Up <Hammer className="h-3.5 w-3.5" /></span>
-          </button>
-        ) : (
-          <button onClick={() => setMobileScreen("findings")} className="w-full rounded-2xl bg-forest p-4 text-left text-white transition hover:bg-forest-deep">
-            <p className="flex items-center gap-1.5 text-[13.5px] font-bold"><Flag className="h-4 w-4" /> PANTAUAN CORPORATE</p>
-            <p className="mt-1 text-[12px] text-white/80">{temuanAktif.length} temuan aktif di seluruh kebun. Portal web (desktop) menyediakan Dashboard, Rekap & manajemen user.</p>
-            <span className="mt-2 inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1.5 text-[12px] font-bold">Buka Temuan <Flag className="h-3.5 w-3.5" /></span>
-          </button>
-        )}
-
-        {/* ---- ANTREAN OFFLINE & SINKRONISASI (banner pemeriksaan offline — pengiriman manual di menu Data) ---- */}
-        <div className="rounded-2xl border bg-white p-3">
-          <div className="flex items-center justify-between">
-            <p className="text-[12px] font-bold text-slate-500">STATUS DATA &amp; SINKRONISASI</p>
-            {antre > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">{antre} menunggu</span>}
-          </div>
-          <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600">
-            {antre > 0
-              ? <><b className="text-amber-700">{antre} data tersimpan aman di perangkat</b> (pemeriksaan/temuan/perubahan) — belum terkirim ke server.</>
-              : "Semua data pemeriksaan sudah tersinkron dengan server."}
-            {sinkronTerakhir ? ` Sinkron terakhir: ${fmtTanggalWaktu(sinkronTerakhir.waktu)}.` : ""}
-          </p>
         </div>
 
         {/* ---- STATISTIK PERIODE ---- */}
