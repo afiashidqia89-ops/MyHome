@@ -178,7 +178,7 @@ export function useInspeksi(enabled = true) {
     queryKey: qk.inspeksi,
     queryFn: async () => {
       try {
-        const data = await api.get<{ inspeksi: Inspection[] }>("/api/inspeksi", bacaSnapshot("inspeksi") ? 12_000 : 20_000);
+        const data = await api.get<{ inspeksi: Inspection[] }>("/api/inspeksi", 30_000);
         const gabung = { inspeksi: gabungAntrean(data.inspeksi) };
         simpanSnapshot("inspeksi", gabung);
         return gabung;
@@ -199,7 +199,7 @@ export function useTemuan(enabled = true) {
     queryKey: qk.temuan,
     queryFn: async () => {
       try {
-        const data = await api.get<{ temuan: Finding[] }>("/api/temuan", bacaSnapshot("temuan") ? 12_000 : 20_000);
+        const data = await api.get<{ temuan: Finding[] }>("/api/temuan", 30_000);
         simpanSnapshot("temuan", data); // snapshot = data ASLI server (tanpa merge antrean)
         return gabungTemuan(data); // tampilan = server + bukti yang masih mengantre
       } catch (e) {
@@ -256,6 +256,15 @@ export function useAktivitas(enabled = true) {
     enabled,
     select: (d) => d.aktivitas,
   });
+}
+
+/** Unduh semua data transaksi ke HP (tanpa foto pemeriksaan agar ringan) untuk dipakai offline. */
+export async function unduhTransaksi() {
+  const i = await api.get<{ inspeksi: Inspection[] }>("/api/inspeksi?ringan=1", 60_000);
+  simpanSnapshot("inspeksi", i);
+  const t = await api.get<{ temuan: Finding[] }>("/api/temuan", 60_000);
+  simpanSnapshot("temuan", t);
+  return { pemeriksaan: i.inspeksi.length, temuan: t.temuan.length };
 }
 
 export function useRefresh() {

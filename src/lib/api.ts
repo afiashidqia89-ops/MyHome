@@ -18,6 +18,7 @@ import {
   tambahAntrean,
   simpanSnapshot,
 } from "./offline";
+import { pulihkanSesiOnline } from "./sesi-online";
 import { useStore } from "./store";
 
 // Re-ekspor helper server agar impor lama dari "@/lib/api" tetap jalan
@@ -175,6 +176,9 @@ async function request<T>(metode: string, path: string, body?: unknown, init?: R
     }
     return balasanOffline<T>(metode, path, badan);
   }
+
+  // Login tadi offline & sekarang ada sinyal → pulihkan sesi server dulu, tanpa minta login ulang
+  if (!path.startsWith("/api/auth/")) await pulihkanSesiOnline();
 
   // Batas waktu bisa diperpendek pemanggil (mis. login & data awal): server yang tidak
   // menjawab tidak boleh membuat aplikasi menunggu lama — pemanggil punya cadangan lokal.

@@ -16,6 +16,7 @@
 // ============================================================
 
 import { apiUrl, getToken, serverTerpasang } from "./server";
+import { pulihkanSesiOnline } from "./sesi-online";
 
 // ---------------- ANTREAN KIRIM (OUTBOX) ----------------
 
@@ -558,6 +559,11 @@ export function sinkronAntrean(): Promise<HasilSinkron> {
 
 async function jalankanSinkron(): Promise<HasilSinkron> {
   const hasil: HasilSinkron = { waktu: new Date().toISOString(), kirim: 0, gagal: 0, sisa: 0, catatan: [] };
+  if (!hitungAntrean()) {
+    catatSinkron(hasil); // tidak ada yang perlu dikirim → bersihkan laporan lama
+    return hasil;
+  }
+  await pulihkanSesiOnline();
   const token = getToken();
   if (!token || token === "offline") {
     hasil.catatan.push("Belum login online — login ulang saat ada sinyal agar data antrean bisa dikirim.");
