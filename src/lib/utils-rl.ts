@@ -314,10 +314,10 @@ export async function exportXlsx(rows: PapanRow[], inspections: Inspection[], fi
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(usr), "Pengguna");
 
-  XLSX.writeFile(wb, `MyHome_Kamishibai_Nov2026.xlsx`);
+  XLSX.writeFile(wb, `RumahKita_Kamishibai_Nov2026.xlsx`);
 }
 
-export function exportJson(payload: unknown, filename = "MyHome_data_Nov2026.json") {
+export function exportJson(payload: unknown, filename = "RumahKita_data_Nov2026.json") {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
