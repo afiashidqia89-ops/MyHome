@@ -93,7 +93,7 @@ export function useMaster(enabled = true) {
     queryKey: qk.master,
     queryFn: async () => {
       try {
-        const data = await api.get<MasterData>("/api/master-data", 8000);
+        const data = await api.get<MasterData>("/api/master-data", 30_000); // data ribuan perumahan butuh waktu di sinyal lemah
         try {
           const pemilik = useStore.getState().session?.id ?? null;
           // POLICY CACHE PERANGKAT (agar semua akun tetap bisa offline):
