@@ -144,6 +144,11 @@ export const useStore = create<StoreState>()((set) => ({
 export function namaAfdeling(id: string) {
   return useStore.getState().master?.afdelings.find((a: Afdeling) => a.id === id)?.nama ?? id;
 }
+export function namaKebunAfdeling(afdelingId: string) {
+  const m = useStore.getState().master;
+  const kebunId = m?.afdelings.find((a: Afdeling) => a.id === afdelingId)?.kebunId;
+  return m?.kebuns.find((k) => k.id === kebunId)?.nama ?? "-";
+}
 export function namaBarak(id: string) {
   return useStore.getState().master?.baraks.find((b: Barak) => b.id === id)?.nama ?? id;
 }
