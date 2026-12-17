@@ -183,6 +183,8 @@ export interface SessionUser {
   kebunNama: string | null;
   afdelingId: string | null;
   afdelingNama: string | null;
+  /** id unit binding — dipakai menyaring tampilan di HP (juga saat offline) */
+  unit?: { estateId: string | null; kebunId: string | null; afdelingId: string | null; barakId: string | null }[];
   bindings: string[]; // multi binding: "Estate / Kebun / Afdeling / Perumahan"
   status: UserStatus;
   menuAkses: string | null; // halaman portal web yg boleh diakses ("dashboard,detail") — kosong = default peran

@@ -115,6 +115,7 @@ export function serializeUser(u: SessionUser) {
     kebunNama: u.kebun?.nama ?? null,
     afdelingId: u.afdelingId,
     afdelingNama: u.afdeling?.nama ?? null,
+    unit: u.bindings.map((b) => ({ estateId: b.estateId, kebunId: b.kebunId, afdelingId: b.afdelingId, barakId: b.barakId })),
     bindings: [...new Set(labels)], // multi binding — bisa lebih dari satu kebun/afdeling
     status: u.status as "ACTIVE" | "PENDING" | "REJECTED",
     menuAkses: u.menuAkses ?? null, // akses menu portal web — null = ikut default peran

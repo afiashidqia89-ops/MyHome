@@ -4,6 +4,7 @@ import { api, ApiError, getToken } from "./api";
 import { bacaAntrean, bacaSnapshot, hapusSnapshot, segarkanAkunOfflineDiam, sesiFallback, simpanSnapshot } from "./offline";
 import { bacaMasterCache, bacaMasterCacheMilik, cacheKeMasterData, simpanMasterCache } from "./master-cache";
 import { useStore } from "./store";
+import { saringMaster } from "./scope-klien";
 import type { AksiLog, Finding, Inspection, MasterData, SessionUser } from "./types";
 
 export const qk = {
@@ -88,12 +89,30 @@ export function useSession() {
   });
 }
 
+const modeHp = () => useStore.getState().mode === "mobile";
+
+/** Gabungan unduhan lengkap + snapshot terakhir (yang terakhir menang: masih berfoto). */
+function cadanganGabung<T extends { id: string }>(semua: T[] | undefined, terakhir: T[] | undefined): T[] {
+  return [...new Map([...(semua ?? []), ...(terakhir ?? [])].map((x) => [x.id, x])).values()];
+}
+
+/** HP: hanya perumahan dalam unit akun. Portal web sudah dibatasi server. */
+function dalamUnit<T extends { barakId: string; auditeeId?: string }>(daftar: T[], master: MasterData | null): T[] {
+  if (!modeHp()) return daftar;
+  const izin = new Set(master?.baraks.map((b) => b.id));
+  const saya = useStore.getState().session?.id;
+  // temuan yang PIC-nya akun ini tetap tampil (sama seperti server)
+  return daftar.filter((x) => izin.has(x.barakId) || (!!saya && x.auditeeId === saya));
+}
+
 export function useMaster(enabled = true) {
+  const sesi = useStore((s) => s.session);
   return useQuery({
+    select: (d: MasterData) => (modeHp() ? saringMaster(d, sesi) : d),
     queryKey: qk.master,
     queryFn: async () => {
       try {
-        const data = await api.get<MasterData>("/api/master-data", 30_000); // data ribuan perumahan butuh waktu di sinyal lemah
+        const data = await api.get<MasterData>(modeHp() ? "/api/master-data?semua=1" : "/api/master-data", 30_000); // data ribuan perumahan butuh waktu di sinyal lemah
         try {
           const pemilik = useStore.getState().session?.id ?? null;
           // POLICY CACHE PERANGKAT (agar semua akun tetap bisa offline):
@@ -120,7 +139,7 @@ export function useMaster(enabled = true) {
         if (bisaCadangan(e)) {
           const pemilik = useStore.getState().session?.id ?? null;
           const snap = bacaSnapshot<{ userId: string | null; data: MasterData }>("master");
-          if (snap?.data?.estates && (snap.userId ?? null) === (pemilik ?? null)) return snap.data;
+          if (snap?.data?.estates && ((modeHp() && snap.data.scopeKebunId === null) || (snap.userId ?? null) === (pemilik ?? null))) return snap.data;
           const cache = bacaMasterCacheMilik(pemilik);
           if (cache) return cacheKeMasterData(cache);
         }
@@ -174,6 +193,7 @@ function gabungAntrean(daftar: Inspection[]): Inspection[] {
 }
 
 export function useInspeksi(enabled = true) {
+  const master = useStore((s) => s.master);
   return useQuery({
     queryKey: qk.inspeksi,
     queryFn: async () => {
@@ -185,16 +205,21 @@ export function useInspeksi(enabled = true) {
       } catch (e) {
         const snap = bacaSnapshot<{ inspeksi: Inspection[] }>("inspeksi");
         // Belum pernah ada snapshot pun, pemeriksaan di HP tetap harus tampil
-        if (bisaCadangan(e)) return { inspeksi: gabungAntrean(snap?.inspeksi ?? []) };
+        const semua = modeHp() ? bacaSnapshot<{ inspeksi: Inspection[] }>("inspeksi_semua") : null;
+        if (bisaCadangan(e)) {
+          const gabung = cadanganGabung(semua?.inspeksi, snap?.inspeksi).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+          return { inspeksi: gabungAntrean(gabung) };
+        }
         throw e;
       }
     },
     enabled,
-    select: (d) => gabungAntrean(d.inspeksi), // antrean digabung saat dibaca → status peta langsung berubah
+    select: (d) => dalamUnit(gabungAntrean(d.inspeksi), master), // antrean digabung saat dibaca → status peta langsung berubah
   });
 }
 
 export function useTemuan(enabled = true) {
+  const master = useStore((s) => s.master);
   return useQuery({
     queryKey: qk.temuan,
     queryFn: async () => {
@@ -204,12 +229,13 @@ export function useTemuan(enabled = true) {
         return gabungTemuan(data); // tampilan = server + bukti yang masih mengantre
       } catch (e) {
         const snap = bacaSnapshot<{ temuan: Finding[] }>("temuan");
-        if (bisaCadangan(e) && snap) return gabungTemuan(snap);
+        const semua = modeHp() ? bacaSnapshot<{ temuan: Finding[] }>("temuan_semua") : null;
+        if (bisaCadangan(e) && (snap || semua)) return gabungTemuan({ temuan: cadanganGabung(semua?.temuan, snap?.temuan) });
         throw e;
       }
     },
     enabled,
-    select: (d) => d.temuan,
+    select: (d) => dalamUnit(d.temuan, master),
   });
 }
 
@@ -258,12 +284,12 @@ export function useAktivitas(enabled = true) {
   });
 }
 
-/** Unduh semua data transaksi ke HP (tanpa foto pemeriksaan agar ringan) untuk dipakai offline. */
+/** Unduh transaksi SEMUA unit ke HP (tanpa foto agar ringan) untuk dipakai offline oleh akun mana pun. */
 export async function unduhTransaksi() {
-  const i = await api.get<{ inspeksi: Inspection[] }>("/api/inspeksi?ringan=1", 60_000);
-  simpanSnapshot("inspeksi", i);
-  const t = await api.get<{ temuan: Finding[] }>("/api/temuan", 60_000);
-  simpanSnapshot("temuan", t);
+  const i = await api.get<{ inspeksi: Inspection[] }>("/api/inspeksi?semua=1&ringan=1", 60_000);
+  simpanSnapshot("inspeksi_semua", i);
+  const t = await api.get<{ temuan: Finding[] }>("/api/temuan?semua=1&ringan=1", 60_000);
+  simpanSnapshot("temuan_semua", t);
   return { pemeriksaan: i.inspeksi.length, temuan: t.temuan.length };
 }
 

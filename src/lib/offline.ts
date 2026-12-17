@@ -71,7 +71,7 @@ export function tambahAntrean(op: Omit<OpAntrean, "id" | "dibuat">): boolean {
     if (simpanAntrean(list)) return true;
   }
   // Masih penuh: buang cache baca (snapshot) yang bisa ditarik ulang dari server, coba lagi
-  for (const nama of ["aktivitas", "users", "temuan", "inspeksi"] as const) {
+  for (const nama of ["aktivitas", "users", "temuan", "inspeksi", "temuan_semua", "inspeksi_semua"] as const) {
     hapusSnapshot(nama);
     if (simpanAntrean(list)) return true;
   }
@@ -138,7 +138,7 @@ export function idBaru(): string {
 
 const PREFIK_SNAP = "rl_snap_";
 
-export type NamaSnap = "session" | "master" | "inspeksi" | "temuan" | "users" | "aktivitas";
+export type NamaSnap = "session" | "master" | "inspeksi" | "temuan" | "inspeksi_semua" | "temuan_semua" | "users" | "aktivitas";
 
 /** Buang isi foto (dataUrl besar) agar snapshot muat di kuota localStorage. */
 function potongFoto(data: unknown): unknown {
