@@ -4,7 +4,7 @@ import { useStore } from "@/lib/store";
 import { api, apiUrl, clearToken, getServerUrl, normalisasiServerUrl, setServerUrl, setToken, unduhExport } from "@/lib/api";
 import { bacaMasterCache, hapusMasterCache, simpanMasterCache } from "@/lib/master-cache";
 import type { MasterCache } from "@/lib/master-cache";
-import { autoSinkron, bacaSinkronTerakhir, bacaSnapshot, hapusAkunSemua, hapusSnapshot, hitungAntrean, jumlahAkunOffline, praMuatModulOffline, segarkanAkunOfflineDiam, simpanAkun, simpanSnapshot, sinkronAntrean, unduhAkunOffline, verifikasiAkunOffline } from "@/lib/offline";
+import { autoSinkron, bacaSinkronTerakhir, bacaSnapshot, hapusAkunSemua, hapusSnapshot, hitungAntrean, ingatSesiOnline, tokenTersimpan, jumlahAkunOffline, praMuatModulOffline, segarkanAkunOfflineDiam, simpanAkun, simpanSnapshot, sinkronAntrean, unduhAkunOffline, verifikasiAkunOffline } from "@/lib/offline";
 import type { HasilSinkron } from "@/lib/offline";
 import { VERSI_APLIKASI, bandingkanVersi } from "@/lib/version";
 import { cn } from "@/lib/utils";
@@ -61,6 +61,7 @@ export function LoginScreen() {
         8000, // server tak menjawab >8 dtk → langsung coba login offline (tidak menunggu 60 dtk)
       );
       setToken(res.token); // sesi Bearer — tetap hidup di iframe preview & WebView Capacitor
+      ingatSesiOnline(res.user, res.token);
       void simpanAkun(res.user, sandiEfektif); // cache utk login OFFLINE berikutnya
       void segarkanAkunOfflineDiam(); // daftar semua akun utk login offline user lain (maks 1x/6 jam)
       qc.setQueryData(qk.session, { authenticated: true as const, user: res.user });
@@ -90,7 +91,7 @@ export function LoginScreen() {
         }
         const u = await verifikasiAkunOffline(nama, sandiEfektif);
         if (u) {
-          setToken("offline");
+          setToken(tokenTersimpan(u.id) ?? "offline"); // pakai lagi token online akun ini bila ada
           // Simpan sesi agar aplikasi tetap membuka akun INI saat dimuat ulang tanpa internet
           simpanSnapshot("session", { authenticated: true as const, user: u });
           qc.setQueryData(qk.session, { authenticated: true as const, user: u });
