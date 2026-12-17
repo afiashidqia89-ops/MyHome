@@ -99,6 +99,9 @@ export function FindingDetailScreen() {
   const [uraian, setUraian] = useState("");
   const [foto, setFoto] = useState<{ dataUrl: string; lat: number; lng: number } | undefined>(undefined);
   const [mengirim, setMengirim] = useState(false);
+  // Tag lokasi WAJIB sebelum foto bukti — terikat pada temuan yang sedang dibuka
+  const [tag, setTag] = useState<{ temuanId: string; lat: number; lng: number; acc: number } | null>(null);
+  const [menandai, setMenandai] = useState(false);
   // Kamera bawaan aplikasi (overlay getUserMedia): label watermark + koordinat lampiran
   const [kamera, setKamera] = useState<{ judul: string; sub: string; lat: number; lng: number } | null>(null);
 
@@ -118,27 +121,44 @@ export function FindingDetailScreen() {
   const sebagaiAuditee = bolehTindakLanjut(f, session, master);
   const sebagaiAuditor = session.role === "AUDITOR" || session.role === "ADMIN";
 
-  // FOTO BUKTI ASLI dari KAMERA BAWAAN APLIKASI + GPS ASLI perangkat;
-  // GPS gagal → koordinat perumahan dari master data (bukan angka acak).
-  const bukaKameraBukti = async () => {
-    const lok = await lokasiSaatIni(10_000).catch(() => null);
-    const barak = master?.baraks.find((b) => b.id === f.barakId);
-    const lat = lok?.lat ?? barak?.koordinat?.lat ?? 0;
-    const lng = lok?.lng ?? barak?.koordinat?.lng ?? 0;
+  const lokasiTag = tag?.temuanId === f.id ? tag : null;
+
+  // Langkah 1: tag lokasi dari GPS ASLI perangkat. Gagal = tidak ada koordinat
+  // pengganti, sehingga kamera tetap terkunci.
+  const tagLokasi = async () => {
+    setMenandai(true);
+    try {
+      const lok = await lokasiSaatIni(20_000);
+      setTag({ temuanId: f.id, lat: lok.lat, lng: lok.lng, acc: lok.acc });
+      setFoto(undefined); // foto lama memakai tag lama → ambil ulang
+      toast.success(`Lokasi ditandai (akurasi ±${Math.round(lok.acc)} m)`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setMenandai(false);
+    }
+  };
+
+  // Langkah 2: foto bukti dari KAMERA BAWAAN APLIKASI (tanpa koordinat di watermark)
+  const bukaKameraBukti = () => {
+    if (!lokasiTag) {
+      toast.error("Tag lokasi dulu sebelum mengambil foto bukti");
+      return;
+    }
+    const { lat, lng } = lokasiTag;
     setKamera({
       judul: `BUKTI PERBAIKAN • ${f.kode}`,
-      sub: `${namaBarak(f.barakId)} • ${fmtKoor(lat, lng)} • ${new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}`,
+      sub: `${namaBarak(f.barakId)} • ${new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}`,
       lat,
       lng,
     });
-    if (lok) toast.info("GPS asli perangkat terdeteksi — akan menempel pada foto bukti");
   };
 
   const simpanFotoBukti = (dataUrl: string) => {
     if (!kamera) return;
     setFoto({ dataUrl, lat: kamera.lat, lng: kamera.lng });
     setKamera(null);
-    toast.success("Foto bukti kamera bawaan aplikasi terlampir dengan watermark koordinat & waktu");
+    toast.success("Foto bukti terlampir");
   };
 
   const tandaiProgres = async () => {
@@ -168,6 +188,7 @@ export function FindingDetailScreen() {
       refresh();
       setUraian("");
       setFoto(undefined);
+      setTag(null);
       if (hasil?.offline) {
         toast.info("Bukti perbaikan tersimpan di perangkat — terkirim ke server saat Sinkron (menu Data) atau otomatis begitu online", { duration: 7000 });
       } else {
@@ -269,10 +290,17 @@ export function FindingDetailScreen() {
             )}
             <p className="mt-2 text-[11px] font-bold text-slate-500">LAMPIRKAN HASIL PERBAIKAN</p>
             <Textarea value={uraian} onChange={(e) => setUraian(e.target.value)} placeholder="Uraikan pekerjaan yang dilakukan, material, dan hasilnya..." className="mt-1 min-h-[64px] bg-white text-[12.5px]" />
+            <Button variant="outline" onClick={() => void tagLokasi()} disabled={menandai} className="mt-2 h-10 w-full bg-white text-[12.5px] text-forest">
+              {menandai ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <MapPin className="mr-1.5 h-4 w-4" />}
+              {menandai ? "Mencari GPS..." : lokasiTag ? "Tag Ulang Lokasi" : "1. Tag Lokasi"}
+            </Button>
+            <p className="mt-1 text-center text-[11px] text-slate-500">
+              {lokasiTag ? `${fmtKoor(lokasiTag.lat, lokasiTag.lng)} • akurasi ±${Math.round(lokasiTag.acc)} m` : "Lokasi wajib ditandai sebelum mengambil foto bukti."}
+            </p>
             <div className="mt-2 flex gap-2">
-              <Button variant="outline" onClick={() => void bukaKameraBukti()} className="h-10 flex-1 border-dashed bg-white text-[12.5px] text-forest">
+              <Button variant="outline" onClick={bukaKameraBukti} disabled={!lokasiTag || menandai} className="h-10 flex-1 border-dashed bg-white text-[12.5px] text-forest">
                 <Camera className="mr-1.5 h-4 w-4" />
-                {foto ? "Foto Terlampir (ganti)" : "Ambil Foto Bukti (Kamera Bawaan)"}
+                {foto ? "Foto Terlampir (ganti)" : "2. Ambil Foto Bukti"}
               </Button>
             </div>
             {foto && (
