@@ -137,19 +137,20 @@ function WebLogin() {
           <div className="absolute left-6 top-6 flex items-center gap-3 rounded-2xl bg-black/35 px-4 py-3 text-white ring-1 ring-white/20 backdrop-blur-sm">
             <LogoMark size={44} />
             <div>
-              <p className="text-[18px] font-extrabold leading-tight">MyHome</p>
+              <p className="text-[18px] font-extrabold leading-tight">Rumah Kita</p>
               <p className="text-[10.5px] text-gold">Portal Web — Kamishibai Emplasemen</p>
             </div>
           </div>
         </div>
 
         {/* ---- PANEL FORM ---- */}
-        <div className="flex flex-col justify-center p-6 md:p-10">
+        <div className="flex flex-col p-6 md:p-10">
+          <div className="my-auto">
           {/* Ringkasan brand untuk layar sempit */}
           <div className="mb-6 flex items-center gap-3 lg:hidden">
             <LogoMark size={44} />
             <div>
-              <p className="text-[16px] font-extrabold text-slate-800">MyHome</p>
+              <p className="text-[16px] font-extrabold text-slate-800">Rumah Kita</p>
               <p className="text-[10.5px] text-slate-500">Portal Web — Kamishibai Emplasemen</p>
             </div>
           </div>
@@ -170,7 +171,8 @@ function WebLogin() {
               {kirim ? <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Memverifikasi...</> : "Masuk Portal"}
             </Button>
           </div>
-
+          </div>
+          <p className="mt-8 text-center text-[10px] font-medium tracking-wide text-slate-400">Created By Iqbal A.Support</p>
         </div>
       </div>
     </div>
@@ -341,7 +343,7 @@ function AppRoot() {
       <div className="flex min-h-[100dvh] items-center justify-center bg-forest-deep">
         <div className="animate-pulse text-center text-white">
           <LogoMark size={64} />
-          <p className="mt-3 text-[13px] font-bold">MyHome — menghubungkan ke server...</p>
+          <p className="mt-3 text-[13px] font-bold">Rumah Kita — menghubungkan ke server...</p>
         </div>
       </div>
     );
