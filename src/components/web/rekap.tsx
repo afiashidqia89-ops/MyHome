@@ -75,7 +75,7 @@ export function WebRekap() {
     try {
       await unduhExport(
         "/api/export/xlsx",
-        `MyHome_Kamishibai_${new Date().toISOString().slice(0, 10)}.xlsx`,
+        `RumahKita_Kamishibai_${new Date().toISOString().slice(0, 10)}.xlsx`,
       );
       toast.success("Rekap Kamishibai diunduh sebagai XLSX — tabel sama seperti di layar (5 sheet) + foto pemeriksaan ter-embed");
     } catch (e) {
