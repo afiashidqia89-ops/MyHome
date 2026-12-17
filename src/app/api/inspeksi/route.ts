@@ -65,25 +65,21 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   const kebunId = url.searchParams.get("kebunId");
+  // ?semua=1 = unduhan offline HP: seluruh transaksi (disaring saat ditampilkan)
+  const semua = url.searchParams.get("semua") === "1";
+  const ringan = url.searchParams.get("ringan") === "1"; // tanpa isi foto
   const scope = await muatScope(me);
-  const where: Prisma.InspeksiWhereInput = scope.semua
+  const where: Prisma.InspeksiWhereInput = semua ? {} : scope.semua
     ? kebunId ? { barak: { afdeling: { kebunId } } } : {}
     : { barak: { id: { in: [...scope.barakIds] } } };
 
   const rows = await db.inspeksi.findMany({
     where,
-    include: includeBarak,
+    include: ringan ? { ...includeBarak, hasil: { ...includeBarak.hasil, include: { fotos: { take: 0 } } } } : includeBarak,
     orderBy: [{ tanggal: "desc" }, { kode: "desc" }],
-    take: 120,
+    take: semua ? 500 : 120,
   });
-  // ?ringan=1 → tanpa isi foto, untuk unduhan data offline di HP
-  const ringan = url.searchParams.get("ringan") === "1";
-  return Response.json({
-    inspeksi: rows.map((row) => {
-      const x = serialize(row);
-      return ringan ? { ...x, results: x.results.map((h) => ({ ...h, fotos: [] })) } : x;
-    }),
-  });
+  return Response.json({ inspeksi: rows.map(serialize) });
 }
 
 /** POST: simpan pemeriksaan (auditor) — atomik via transaksi. */
