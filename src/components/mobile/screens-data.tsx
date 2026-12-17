@@ -1,120 +1,76 @@
 "use client";
-import { useStore, namaAfdeling, namaBarak } from "@/lib/store";
-import { useInspeksi } from "@/lib/queries";
-import { hitungPapan } from "@/lib/utils-rl";
-import { JALUR_CONTOH, JALUR_KRITERIA, LANGKAH_AUDITOR } from "@/lib/data";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Download, FileText, Loader2, WifiOff } from "lucide-react";
 import { ScreenHeader } from "@/components/mobile/frame";
-import { CheckCircle2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
-// "DataScreen" DIHAPUS dari navigasi — fiturnya (ekspor XLSX/JSON, unduh master)
-// dipindah ke layar Profil, bagian "DATA & EKSPOR" (konsolidasi menu).
+// ============ PANDUAN (semua peran) ============
+// Isi layar = pilihan UNDUH PDF. File PDF ditanam di dalam aplikasi
+// (public/Guideline_Auditor.pdf → ikut terbundel ke www/ di APK), jadi
+// diunduh dari bundel lokal — TIDAK butuh jaringan/server sama sekali.
+const BERKAS_PANDUAN = [
+  {
+    judul: "Guideline Auditor",
+    deskripsi: "Penentuan jalur solusi temuan & matriks approval (Swakelola vs GS Project (POU) / Corporate), jenjang level 1–4, SLA, dan langkah kerja auditor saat menemukan status MERAH.",
+    url: "/Guideline_Auditor.pdf",
+    namaFile: "Guideline_Auditor.pdf",
+    ukuran: "±119 KB",
+  },
+];
 
-// ============ GUIDELINE / PANDUAN (adaptif per peran) ============
 export function GuidelineScreen() {
-  const { session, guidelineTab, setGuidelineTab, master } = useStore();
-  const { data: inspections = [] } = useInspeksi(true);
-  const auditor = session?.role === "AUDITOR";
-  // Tab "Langkah Auditor" hanya untuk auditor — auditee/admin fokus jalur & matriks
-  const tabs = [
-    { id: "jalur" as const, label: "Jalur Eksekusi" },
-    { id: "level" as const, label: "Matriks Level" },
-    ...(auditor ? [{ id: "langkah" as const, label: "Langkah Auditor" }] : []),
-  ];
-  const tab = !auditor && guidelineTab === "langkah" ? ("jalur" as const) : guidelineTab;
-  const rows = hitungPapan(inspections, (id) => master?.users.find((u) => u.id === id)?.nama ?? "-", namaBarak, namaAfdeling, master?.periodeAktif);
+  const [jalan, setJalan] = useState<string | null>(null);
+
+  const unduh = async (b: (typeof BERKAS_PANDUAN)[number]) => {
+    setJalan(b.namaFile);
+    try {
+      // Ambil dari bundel lokal aplikasi (same-origin) — bekerja offline.
+      const res = await fetch(b.url, { cache: "force-cache" });
+      if (!res.ok) throw new Error(`File tidak ditemukan (${res.status})`);
+      const blob = new Blob([await res.arrayBuffer()], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = b.namaFile;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast.success(`${b.namaFile} diunduh`);
+    } catch (e) {
+      toast.error(`Unduh gagal: ${(e as Error).message}`);
+    } finally {
+      setJalan(null);
+    }
+  };
 
   return (
     <div className="flex h-full flex-col">
-      <ScreenHeader
-        title={auditor ? "Guideline Auditor" : "Panduan Temuan & Tindak Lanjut"}
-        sub={auditor ? "Jalur solusi temuan & matriks approval" : "Jalur eksekusi, matriks level & SLA perbaikan temuan"}
-      />
-      <div className={cn("shrink-0 grid gap-1 border-b bg-white p-2", auditor ? "grid-cols-3" : "grid-cols-2")}>
-        {tabs.map((t) => (
-          <button key={t.id} onClick={() => setGuidelineTab(t.id)} className={cn("rounded-lg py-2 text-[11.5px] font-bold", tab === t.id ? "bg-forest text-white" : "bg-slate-100 text-slate-600")}>
-            {t.label}
-          </button>
+      <ScreenHeader title="Panduan" sub="Dokumen PDF — dapat diunduh tanpa jaringan" />
+      <div className="flex-1 space-y-3 overflow-y-auto thin-scroll p-3">
+        <div className="flex items-start gap-2 rounded-xl bg-forest-soft p-3 text-[12px] leading-relaxed text-forest">
+          <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>Dokumen panduan sudah tersimpan di dalam aplikasi, jadi bisa diunduh kapan saja tanpa sinyal atau koneksi server.</p>
+        </div>
+
+        {BERKAS_PANDUAN.map((b) => (
+          <div key={b.namaFile} className="rounded-2xl border bg-white p-3">
+            <div className="flex items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                <FileText className="h-6 w-6" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[14px] font-bold text-slate-800">{b.judul}</p>
+                <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-500">{b.deskripsi}</p>
+                <p className="mt-1 text-[10.5px] font-semibold text-slate-400">PDF • {b.ukuran}</p>
+              </div>
+            </div>
+            <Button onClick={() => unduh(b)} disabled={jalan === b.namaFile} className="mt-3 h-11 w-full bg-forest text-[13px] font-bold hover:bg-forest-deep">
+              {jalan === b.namaFile ? <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Mengunduh...</> : <><Download className="mr-1.5 h-4 w-4" /> Unduh PDF</>}
+            </Button>
+          </div>
         ))}
-      </div>
-      <div className="flex-1 overflow-y-auto thin-scroll p-3">
-        {tab === "jalur" && (
-          <div className="space-y-3">
-            <p className="text-[12px] leading-relaxed text-slate-500">Klasifikasi jalur eksekusi temuan emplasemen perumahan menentukan siapa yang mengerjakan, dari mana dana, dan berapa lama target penyelesaiannya.</p>
-            <div className="rounded-xl border bg-white p-3">
-              <p className="text-[13px] font-bold text-forest">JALUR A — Swakelola / Internal Tim Kebun</p>
-              <div className="mt-2 space-y-2">
-                {JALUR_KRITERIA.map((k) => (
-                  <div key={k.aspek} className="rounded-lg bg-forest-soft p-2">
-                    <p className="text-[11px] font-bold text-forest">{k.aspek}</p>
-                    <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-600">{k.jalurA}</p>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-2 text-[11px] font-bold text-slate-500">CONTOH TEMUAN:</p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11.5px] text-slate-600">
-                {JALUR_CONTOH.jalurA.map((c) => <li key={c}>{c}</li>)}
-              </ul>
-            </div>
-            <div className="rounded-xl border bg-white p-3">
-              <p className="text-[13px] font-bold text-orange-700">JALUR B — Support GS Project (POU) / Corporate</p>
-              <div className="mt-2 space-y-2">
-                {JALUR_KRITERIA.map((k) => (
-                  <div key={k.aspek} className="rounded-lg bg-orange-50 p-2">
-                    <p className="text-[11px] font-bold text-orange-700">{k.aspek}</p>
-                    <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-600">{k.jalurB}</p>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-2 text-[11px] font-bold text-slate-500">CONTOH TEMUAN:</p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11.5px] text-slate-600">
-                {JALUR_CONTOH.jalurB.map((c) => <li key={c}>{c}</li>)}
-              </ul>
-            </div>
-          </div>
-        )}
-
-        {tab === "level" && (
-          <div className="space-y-2">
-            <p className="text-[12px] leading-relaxed text-slate-500">{auditor ? "Jenjang persetujuan & target SLA penyelesaian untuk setiap temuan yang dicatat auditor." : "Level temuan menentukan siapa yang menyetujui dan berapa lama target perbaikan Anda (SLA)."}</p>
-            {(master?.matriks ?? []).map((a) => (
-              <div key={a.level} className="rounded-xl border bg-white p-3">
-                <div className="flex items-center gap-2">
-                  <span className={cn("flex h-7 w-7 items-center justify-center rounded-lg text-[13px] font-bold text-white", a.level === 1 ? "bg-lime-600" : a.level === 2 ? "bg-amber-500" : a.level === 3 ? "bg-orange-600" : "bg-red-700")}>{a.level}</span>
-                  <p className="text-[13px] font-bold text-slate-800">{a.jalur}</p>
-                </div>
-                <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600">{a.kategori}</p>
-                <div className="mt-2 space-y-1 border-t pt-2 text-[11px] text-slate-500">
-                  <p><b className="text-slate-700">Pengaju:</b> {a.pengaju}</p>
-                  <p><b className="text-slate-700">Verifikator teknis:</b> {a.verifikator}</p>
-                  <p><b className="text-slate-700">Final approval:</b> <span className="font-bold text-gold-deep">{a.final}</span></p>
-                  <p><b className="text-slate-700">SLA:</b> {a.sla}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {tab === "langkah" && (
-          <div className="space-y-2">
-            <p className="text-[12px] leading-relaxed text-slate-500">Prosedur wajib auditor saat menemukan status MERAH di lapangan.</p>
-            {LANGKAH_AUDITOR.map((l, i) => (
-              <div key={l.judul} className="rounded-xl border bg-white p-3">
-                <p className="flex items-center gap-2 text-[13px] font-bold text-forest">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-forest text-[12px] font-bold text-white">{i + 1}</span>
-                  {l.judul.replace(/^Langkah \d+ — /, "")}
-                </p>
-                <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600">{l.isi}</p>
-              </div>
-            ))}
-            <div className="rounded-xl border border-green-200 bg-green-50 p-3">
-              <p className="flex items-center gap-1.5 text-[12px] font-bold text-green-800"><CheckCircle2 className="h-4 w-4" /> Papan Saat Ini</p>
-              <p className="mt-1 text-[11.5px] leading-relaxed text-green-900">
-                {rows.filter((r) => r.status["KMS-01"] === "M" || r.status["KMS-02"] === "M" || r.status["KMS-03"] === "M" || r.status["KMS-04"] === "M").length} dari {rows.length} baris papan periode {master?.periodeAktif ?? ""} masih memiliki kartu MERAH yang menunggu verifikasi penutupan.
-              </p>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

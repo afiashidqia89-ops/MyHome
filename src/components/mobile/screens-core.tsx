@@ -27,7 +27,7 @@ export function LogoMark({ size = 56 }: { size?: number }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src="/icon-192.png"
-      alt="Logo MyHome"
+      alt="Logo Rumah Kita"
       width={size}
       height={size}
       className="shrink-0 select-none"
@@ -138,7 +138,7 @@ export function LoginScreen() {
       <div className="relative z-10 flex-1 overflow-y-auto thin-scroll px-5 py-6">
       <div className="flex flex-col items-center pt-6 text-center">
         <LogoMark size={64} />
-        <h1 className="mt-2 text-xl font-extrabold">MyHome</h1>
+        <h1 className="mt-2 text-xl font-extrabold">Rumah Kita</h1>
         <p className="text-[12px] text-white/90">Kamishibai Emplasemen Perumahan — Sistem Produksi</p>
       </div>
 
@@ -159,6 +159,7 @@ export function LoginScreen() {
         </div>
       </div>
       </div>
+      <p className="relative z-10 shrink-0 pb-3 text-center text-[10px] font-medium tracking-wide text-white/75">Created By Iqbal A.Support</p>
       {pengaturan && <PengaturanPerangkat onTutup={() => setPengaturan(false)} />}
     </div>
   );
@@ -436,7 +437,7 @@ export function ProfileScreen() {
   // ---------- DATA & EKSPOR (dipindah dari tab "Data" yang lama — menu diringkas) ----------
   const eksporXlsx = async () => {
     try {
-      await unduhExport("/api/export/xlsx", `MyHome_Kamishibai_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      await unduhExport("/api/export/xlsx", `RumahKita_Kamishibai_${new Date().toISOString().slice(0, 10)}.xlsx`);
       toast.success("File XLSX diunduh (4 sheet: Papan, Riwayat, Temuan, Pengguna)");
     } catch (e) {
       toast.error((e as Error).message);
@@ -444,7 +445,7 @@ export function ProfileScreen() {
   };
   const eksporJson = async () => {
     try {
-      await unduhExport("/api/export/json", `MyHome_data_${new Date().toISOString().slice(0, 10)}.json`);
+      await unduhExport("/api/export/json", `RumahKita_data_${new Date().toISOString().slice(0, 10)}.json`);
       toast.success("File JSON (paket sync) diunduh dari server");
     } catch (e) {
       toast.error((e as Error).message);

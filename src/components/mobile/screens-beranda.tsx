@@ -32,7 +32,7 @@ export function BerandaScreen() {
 
   return (
     <div className="flex h-full flex-col">
-      <ScreenHeader title="Beranda" sub={`${periode ? `Periode ${periode}` : "MyHome"} — Kamishibai Emplasemen`} />
+      <ScreenHeader title="Beranda" sub={`${periode ? `Periode ${periode}` : "Rumah Kita"} — Kamishibai Emplasemen`} />
 
       <div className="flex-1 space-y-3 overflow-y-auto thin-scroll p-3">
         {/* ---- SAPAAN ---- */}
