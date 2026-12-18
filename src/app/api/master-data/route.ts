@@ -1,9 +1,11 @@
 import { db } from "@/lib/db";
+import { pastikanItemChecklistBaru } from "@/lib/migrasi-item";
 import { getSessionUser, unauthorized } from "@/lib/auth";
 import { muatScope } from "@/lib/scope";
 import { koordinatKeluar } from "@/lib/koordinat";
 
 export const runtime = "nodejs";
+export const maxDuration = 60; // migrasi item (sekali) bisa memakan waktu
 
 /**
  * Master data untuk cache offline APK + portal web.
@@ -14,6 +16,9 @@ export const runtime = "nodejs";
 export async function GET(req: Request) {
   const me = await getSessionUser();
   if (!me) return unauthorized();
+
+  // Samakan database dengan 20 item pemeriksaan terbaru (sekali, otomatis, idempoten).
+  await pastikanItemChecklistBaru();
 
   // ?semua=1 (aplikasi HP): kirim SELURUH data untuk disimpan offline;
   // penyaringan tampilan sesuai unit dilakukan di HP (lib/scope-klien.ts).
