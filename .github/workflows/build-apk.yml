@@ -87,6 +87,11 @@ jobs:
           npx cap add android || echo "folder android/ sudah ada — lanjut sync"
           npx cap sync android
 
+      - name: Pasang plugin native "Unduh" (simpan PDF ke folder Download HP)
+        # scripts/apk/pasang-unduhan.mjs menulis UnduhPlugin.java, mendaftarkannya
+        # di MainActivity, dan menambah izin simpan (hanya Android 9 ke bawah).
+        run: node scripts/apk/pasang-unduhan.mjs
+
       - name: Terapkan ikon & splash brand dari folder assets/
         # assets/icon.png (1024px) + assets/splash.png (2732px) →
         # semua ukuran mipmap/ic_launcher + splash screen Android dibuat
