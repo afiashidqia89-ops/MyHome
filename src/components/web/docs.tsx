@@ -42,7 +42,7 @@ Estate(id PK, nama)  ─ Kebun(id PK, estateId FK, nama)
 Afdeling(id PK, kebunId FK, nama, lat, lng)
 Perumahan — tabel DB "Barak" (id PK, afdelingId FK, nama, tipe, kapasitas, lat, lng)
 Kartu(id PK 'kartu 1..4', nama, singkat, warna)
-ChecklistItem(id PK 'A1..D8', kartuId FK, nomor, label, standar)
+ChecklistItem(id PK 'A1..D5', kartuId FK, nomor, label, standar)
 MatriksApproval(id PK 1..4, jalur, sumberDana, kategori, pengaju,
      verifikator, final, sla)
 Inspeksi(id PK, kode UQ, tanggal, minggu, periode, barakId FK,

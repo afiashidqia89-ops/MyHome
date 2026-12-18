@@ -16,7 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useStore, namaAfdeling, namaBarak, namaKebunAfdeling, labelItem } from "@/lib/store";
 import { fmtTanggal, fmtTanggalWaktu, kartuStatusDenganPerbaikan } from "@/lib/utils-rl";
-import { ChipStatus, LevelBadge, StatusTemuanBadge, SlaInfo } from "@/components/rl-bits";
+import { ChipStatus, InfoStandar, LevelBadge, StatusTemuanBadge, SlaInfo } from "@/components/rl-bits";
 import { useInspeksi, useTemuan, qk } from "@/lib/queries";
 import { api } from "@/lib/api";
 import { FilterWilayah, FilterTanggal, NavigasiHalaman, lolosFilterTanggal, potongHalaman } from "@/components/web/filter-bar";
@@ -353,7 +353,7 @@ function PanelDetail({ insp, findings, admin, onHapus, menghapus }: { insp: Insp
                         <div key={c.id} className="flex items-start gap-2 px-2.5 py-1.5">
                           <span className="w-7 shrink-0 rounded bg-slate-100 px-1 py-0.5 text-center text-[10px] font-bold text-slate-600">{c.id}</span>
                           <div className="min-w-0 flex-1">
-                            <p className="text-[11.5px] leading-snug text-slate-700">{c.label}</p>
+                            <p className="flex items-center gap-1.5 text-[11.5px] leading-snug text-slate-700"><span>{c.label}</span><InfoStandar id={c.id} label={c.label} standar={c.standar} className="h-5 w-5" /></p>
                             {r?.catatan ? <p className="text-[10.5px] italic text-slate-500">Catatan: {r.catatan}</p> : null}
                             {r && r.fotos.length > 0 && (
                               <div className="mt-1 flex flex-wrap gap-1">
