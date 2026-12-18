@@ -2,7 +2,9 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { FindingStatus } from "@/lib/types";
-import { AlertTriangle, CheckCircle2, CircleDot } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleDot, Info } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useState } from "react";
 
 export function ChipStatus({ s, className }: { s: "H" | "M" | "-"; className?: string }) {
   if (s === "-") return <span className={cn("inline-flex h-6 min-w-8 items-center justify-center rounded border border-dashed border-slate-300 text-[11px] text-slate-400", className)}>-</span>;
@@ -107,6 +109,44 @@ export function SlaInfo({ target, base = "2026-11-23" }: { target: string; base?
   return (
     <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
       <CheckCircle2 className="h-3 w-3 text-green-600" /> Sisa {diff} hari (target {target.slice(8)}/{target.slice(5, 7)})
+    </span>
+  );
+}
+
+
+// Tombol "i": menampilkan detail Standar Kelayakan sebuah item pemeriksaan (pop-up).
+// Dibungkus span yang menghentikan klik agar tidak ikut memicu baris/tombol induk.
+export function InfoStandar({ id, label, standar, tone = "light", className }: {
+  id: string; label: string; standar: string; tone?: "light" | "dark"; className?: string;
+}) {
+  const [buka, setBuka] = useState(false);
+  return (
+    <span className="inline-flex shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        onClick={() => setBuka(true)}
+        aria-label={`Lihat standar kelayakan ${id}`}
+        title="Lihat standar kelayakan"
+        className={cn(
+          "inline-flex h-6 w-6 items-center justify-center rounded-full border transition",
+          tone === "dark" ? "border-white/40 bg-white/15 text-white hover:bg-white/25" : "border-forest/40 bg-forest-soft text-forest hover:bg-forest/10",
+          className,
+        )}
+      >
+        <Info className="h-3.5 w-3.5" />
+      </button>
+      <Dialog open={buka} onOpenChange={setBuka}>
+        <DialogContent className="max-w-[92vw] sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-[14px]">{id} — {label}</DialogTitle>
+            <DialogDescription className="sr-only">Standar kelayakan emplasemen TK Panen</DialogDescription>
+          </DialogHeader>
+          <div className="rounded-lg border border-dashed border-forest/40 bg-forest-soft p-3">
+            <p className="text-[11px] font-bold text-forest">STANDAR KELAYAKAN EMPLASEMEN TK PANEN (HIJAU)</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-slate-700">{standar}</p>
+          </div>
+        </DialogContent>
+      </Dialog>
     </span>
   );
 }
