@@ -7,7 +7,7 @@ import { fmtKoor, fmtTanggal, namaBarakSingkat } from "@/lib/utils-rl";
 import { lokasiSaatIni } from "@/lib/perangkat";
 import { ScreenHeader } from "@/components/mobile/frame";
 import { KameraBawaan } from "@/components/mobile/kamera";
-import { ChipStatus } from "@/components/rl-bits";
+import { ChipStatus, InfoStandar } from "@/components/rl-bits";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -409,6 +409,7 @@ export function InspectScreen() {
                         >
                           <span className="text-[12px] text-slate-400">{it.id}</span>
                           <span className="flex-1 text-[13px] font-medium text-slate-700">{it.label}</span>
+                          <InfoStandar id={it.id} label={it.label} standar={it.standar} />
                           {r && r.fotos.length > 0 && <span className="text-[11px] text-forest">{r.fotos.length} foto</span>}
                           {r?.status === "M" && r.fotos.length === 0 && <span className="rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-bold text-red-600">FOTO WAJIB</span>}
                           {r?.catatan ? <span className="h-1.5 w-1.5 rounded-full bg-gold" title="Ada catatan" /> : null}
@@ -509,14 +510,9 @@ export function InspectItemScreen() {
         title={`${item.id} — ${item.label}`}
         sub={kartu?.nama ?? ""}
         onBack={() => { setActiveItem(null); setMobileScreen("inspect"); }}
-        right={<span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-bold">{kartu?.singkat}</span>}
+        right={<span className="flex items-center gap-1.5"><span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-bold">{kartu?.singkat}</span><InfoStandar id={item.id} label={item.label} standar={item.standar} tone="dark" /></span>}
       />
       <div className="flex-1 space-y-3 overflow-y-auto thin-scroll p-3">
-        <div className="rounded-xl border border-dashed border-forest/40 bg-forest-soft p-3">
-          <p className="text-[11px] font-bold text-forest">STANDAR LAYAK (HIJAU)</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-slate-600">{item.standar}</p>
-        </div>
-
         <div className="grid grid-cols-2 gap-2">
           <button onClick={() => { setDraftStatus(item.id, "H"); toast.success("Item dinilai LAYAK (Hijau)"); }} className={cn("rounded-xl border-2 p-3 text-center transition", r?.status === "H" ? "border-green-600 bg-green-50" : "border-slate-200 bg-white hover:border-green-400")}>
             <CheckCircle2 className={cn("mx-auto h-6 w-6", r?.status === "H" ? "text-green-600" : "text-slate-300")} />
