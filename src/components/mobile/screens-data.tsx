@@ -4,7 +4,50 @@ import { toast } from "sonner";
 import { Download, FileText, Loader2, WifiOff } from "lucide-react";
 import { ScreenHeader } from "@/components/mobile/frame";
 import { Button } from "@/components/ui/button";
-import { simpanBerkas } from "@/lib/unduh-berkas";
+import { Capacitor, registerPlugin } from "@capacitor/core";
+
+// ---- Simpan berkas ke folder DOWNLOAD HP (APK) / unduh biasa (browser) ----
+// Di WebView Android, <a download> + blob TIDAK menyimpan apa pun. APK memakai plugin
+// native "Unduh" (UnduhPlugin.java, dipasang otomatis oleh scripts/apk/pasang-unduhan.mjs
+// saat build) yang menulis lewat MediaStore ke folder Download publik.
+interface UnduhPlugin {
+  simpan(o: { nama: string; base64: string; mime: string }): Promise<{ nama: string; lokasi: string }>;
+}
+const Unduh = registerPlugin<UnduhPlugin>("Unduh");
+
+function keBase64(blob: Blob): Promise<string> {
+  return new Promise((ok, gagal) => {
+    const fr = new FileReader();
+    fr.onload = () => ok(String(fr.result).split(",")[1] ?? "");
+    fr.onerror = () => gagal(new Error("Gagal membaca berkas"));
+    fr.readAsDataURL(blob);
+  });
+}
+
+/** Mengembalikan keterangan lokasi simpan (untuk pesan ke pengguna). */
+async function simpanBerkas(nama: string, blob: Blob): Promise<string> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const hasil = await Unduh.simpan({ nama, base64: await keBase64(blob), mime: blob.type || "application/octet-stream" });
+      return `Tersimpan di folder Download: ${hasil.nama}`;
+    } catch (e) {
+      const msg = (e as Error).message ?? "";
+      if (/not implemented|unimplemented/i.test(msg)) {
+        throw new Error("APK ini belum mendukung simpan ke Download — pasang APK versi terbaru.");
+      }
+      throw e;
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nama;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return `${nama} diunduh`;
+}
 
 // ============ PANDUAN (semua peran) ============
 // Isi layar = pilihan UNDUH PDF. File PDF ditanam di dalam aplikasi
