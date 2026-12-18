@@ -131,7 +131,7 @@ model Kartu {
 }
 
 model ChecklistItem {
-  id      String // A1 .. D8 (27 item)
+  id      String // A1 .. D5 (20 item: 4 kartu × 5 item)
   kartuId String
   nomor   Int
   label   String

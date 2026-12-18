@@ -35,7 +35,7 @@ async function main() {
   for (const a of AFDELINGS) await db.afdeling.create({ data: { id: a.id, kebunId: a.kebunId, nama: a.nama, lat: a.koordinat?.lat ?? null, lng: a.koordinat?.lng ?? null } });
   for (const b of BARAKS) await db.barak.create({ data: { id: b.id, afdelingId: b.afdelingId, nama: b.nama, tipe: b.tipe, kapasitas: b.kapasitas, lat: b.koordinat?.lat ?? null, lng: b.koordinat?.lng ?? null } });
 
-  console.log("Menanam kartu Kamishibai & 27 item checklist...");
+  console.log("Menanam kartu Kamishibai & 20 item checklist...");
   for (const k of KARTU) {
     await db.kartu.create({ data: { id: k.id, nama: k.nama, singkat: k.singkat, warna: k.warna } });
   }
