@@ -1,0 +1,62 @@
+# ============================================================
+# Rumah Kita — Perbarui item checklist di DATABASE (27 item lama → 20 item)
+#
+# Dijalankan MANUAL dari tab Actions → "Perbarui item checklist" → Run workflow.
+# Tanpa terminal/laptop: skrip scripts/perbarui-item-checklist.ts dijalankan
+# di server GitHub terhadap database Neon yang sama dengan Vercel.
+#
+# Persiapan SEKALI: Settings → Secrets and variables → Actions → New repository
+# secret → nama DATABASE_URL, isi sama dengan DATABASE_URL di Vercel (Neon).
+#
+# Cara pakai:
+#   1) Run workflow dengan kotak "terapkan" TIDAK dicentang  → hanya SIMULASI
+#      (lihat rencana di log: berapa baris digabung/dipindah).
+#   2) Buat cadangan (Neon → Branches → Create branch) lalu Run workflow lagi
+#      dengan kotak "terapkan" DICENTANG → database benar-benar diperbarui.
+# Aman dijalankan ulang: bila database sudah 20 item, skrip tidak berbuat apa-apa.
+# ============================================================
+name: Perbarui item checklist
+
+on:
+  workflow_dispatch:
+    inputs:
+      terapkan:
+        description: "Centang untuk benar-benar mengubah database (kosongkan = simulasi saja)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: perbarui-item-checklist
+  cancel-in-progress: false
+
+jobs:
+  item:
+    name: Perbarui item checklist
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pastikan secret DATABASE_URL terisi
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Secret DATABASE_URL belum diisi (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - name: Pasang Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Instal dependensi
+        run: bun install
+
+      - name: Siapkan klien Prisma (PostgreSQL / Neon)
+        run: |
+          node scripts/deploy/make-postgres-schema.mjs
+          bunx prisma generate --schema prisma/schema.postgres.prisma
+
+      - name: Jalankan skrip pembaruan item
+        run: bun run scripts/perbarui-item-checklist.ts ${{ inputs.terapkan && '--terapkan' || '' }}
