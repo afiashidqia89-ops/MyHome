@@ -1,7 +1,9 @@
 import { db } from "@/lib/db";
+import { pastikanItemChecklistBaru } from "@/lib/migrasi-item";
 import { koordinatKeluar } from "@/lib/koordinat";
 
 export const runtime = "nodejs";
+export const maxDuration = 60; // migrasi item (sekali) bisa memakan waktu
 
 /**
  * Master data PUBLIK (pra-login) untuk cache offline APK.
@@ -10,6 +12,9 @@ export const runtime = "nodejs";
  * terautentikasi /api/master-data sesuai binding kebun masing-masing.
  */
 export async function GET() {
+
+  // Samakan database dengan 20 item pemeriksaan terbaru (sekali, otomatis, idempoten).
+  await pastikanItemChecklistBaru();
   const [estates, kebuns, afdelings, baraks, kartu, checklist, matriks] = await Promise.all([
     db.estate.findMany({ orderBy: { nama: "asc" } }),
     db.kebun.findMany({ orderBy: { nama: "asc" } }),
