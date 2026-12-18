@@ -209,12 +209,11 @@ export function InspectScreen() {
   // 3) item yang belum diperiksa BOLEH kosong (minimal 1 item dinilai)
   const gpsOk = !!draft.gps && Number.isFinite(draft.gps.lat) && Number.isFinite(draft.gps.lng);
   const merahTanpaFoto = results.filter((r) => r.status === "M" && r.fotos.length === 0);
-  const bisaSimpan = gpsOk && merahTanpaFoto.length === 0 && dinilai > 0;
-  // TEMUAN DARI ITEM MERAH: item merah tanpa temuan eksplisit OTOMATIS dibuatkan
-  // temuan oleh server saat disimpan (Level 2, SLA 7 hari) — jadi tugas follow up
-  // auditee tidak pernah hilang walau auditor melewatkan form catat temuan.
+  // 4) setiap item MERAH wajib dipilihkan LEVEL penanganannya oleh auditor
+  //    (tidak ada level bawaan — server tetap menjadi jaring pengaman terakhir).
   const temuanDipakai = new Set(draft.temuan.map((t) => t.itemId));
-  const merahTanpaTemuan = results.filter((r) => r.status === "M" && !temuanDipakai.has(r.itemId)).length;
+  const merahTanpaLevel = results.filter((r) => r.status === "M" && !temuanDipakai.has(r.itemId));
+  const bisaSimpan = gpsOk && merahTanpaFoto.length === 0 && merahTanpaLevel.length === 0 && dinilai > 0;
 
   // Item berikutnya: setelah item terakhir dinilai → lanjut ke item DI BAWAHNYA
   // (bukan kembali ke paling atas); sisa di atas baru diambil setelah bawah habis.
@@ -282,7 +281,15 @@ export function InspectScreen() {
       setMobileScreen("inspect-item");
       return;
     }
-    // 3) Item belum diperiksa boleh kosong, tetapi minimal 1 item harus dinilai
+    // 3) Item MERAH wajib dipilih level penanganannya — buka item pertama yang belum
+    if (merahTanpaLevel.length > 0) {
+      const daftar = merahTanpaLevel.map((r) => r.itemId).join(", ");
+      toast.error(`${merahTanpaLevel.length} item MERAH belum dipilih level-nya (${daftar}).`);
+      store.setActiveItem(merahTanpaLevel[0].itemId);
+      setMobileScreen("inspect-item");
+      return;
+    }
+    // 4) Item belum diperiksa boleh kosong, tetapi minimal 1 item harus dinilai
     if (dinilai === 0) {
       toast.error("Nilai minimal 1 item dulu (item lain boleh dikosongkan).");
       return;
@@ -368,11 +375,10 @@ export function InspectScreen() {
             <span className="flex items-center gap-1 text-red-600"><X className="h-3.5 w-3.5" /> {merah} tidak layak</span>
             <span className="ml-auto text-slate-400">Auditor: {session.nama}</span>
           </div>
-          {(draft.temuan.length > 0 || merahTanpaTemuan > 0) && (
+          {draft.temuan.length > 0 && (
             <p className="mt-2 flex items-center gap-1 rounded bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700">
               <Flag className="h-3 w-3 shrink-0" />
-              {draft.temuan.length + merahTanpaTemuan} temuan akan dibuat saat disimpan
-              {merahTanpaTemuan > 0 ? ` (${merahTanpaTemuan} otomatis dari item MERAH — Level 2, SLA 7 hari; auditee bisa langsung follow up)` : ""}
+              {draft.temuan.length} temuan akan dibuat saat disimpan
             </p>
           )}
           {itemBerikutnya && dinilai > 0 && (
@@ -430,6 +436,11 @@ export function InspectScreen() {
           <li className={merahTanpaFoto.length === 0 ? "text-green-700" : "font-semibold text-red-600"}>
             {merahTanpaFoto.length === 0 ? "✓" : "✗"} {merah > 0 ? (merahTanpaFoto.length === 0 ? "Semua item merah sudah ada foto" : `${merahTanpaFoto.length} item merah belum difoto: ${merahTanpaFoto.map((r) => r.itemId).join(", ")}`) : "Tidak ada item merah"}
           </li>
+          {merah > 0 && (
+            <li className={merahTanpaLevel.length === 0 ? "text-green-700" : "font-semibold text-red-600"}>
+              {merahTanpaLevel.length === 0 ? "✓ Semua item merah sudah dipilih level-nya" : `✗ ${merahTanpaLevel.length} item merah belum dipilih level: ${merahTanpaLevel.map((r) => r.itemId).join(", ")}`}
+            </li>
+          )}
           <li className={dinilai > 0 ? "text-green-700" : "font-semibold text-red-600"}>{dinilai > 0 ? "✓" : "✗"} {dinilai} dari {results.length} item dinilai (sisanya boleh kosong)</li>
         </ul>
         <Button onClick={simpan} disabled={menyimpan} className={cn("h-11 w-full text-[13px] font-bold", bisaSimpan ? "bg-forest hover:bg-forest-deep" : "bg-slate-400 hover:bg-slate-500")}>
@@ -446,7 +457,9 @@ export function InspectScreen() {
 export function InspectItemScreen() {
   const store = useStore();
   const { session, master, draft, activeItemId, setMobileScreen, setActiveItem, setActiveFinding, setDraftStatus, setDraftNote, addDraftFoto, removeDraftFoto, addDraftTemuan } = store;
-  const [level, setLevel] = useState<1 | 2 | 3 | 4>(1);
+  // Level TIDAK punya nilai bawaan: semua tombol level mati sampai auditor memilih sendiri.
+  const [level, setLevel] = useState<1 | 2 | 3 | 4 | null>(null);
+  const [ubah, setUbah] = useState(false); // true = mengubah temuan yang sudah dicatat
   const [uraian, setUraian] = useState("");
   const [mitigasi, setMitigasi] = useState("");
   const [noWO, setNoWO] = useState("");
@@ -485,10 +498,27 @@ export function InspectItemScreen() {
     toast.success("Foto kamera bawaan aplikasi tersimpan dengan watermark koordinat tag & waktu");
   };
 
+  const mulaiUbah = () => {
+    if (!temuanAda) return;
+    setLevel(temuanAda.level);
+    setUraian(temuanAda.uraian);
+    setMitigasi(temuanAda.mitigasiDarurat ?? "");
+    setNoWO(temuanAda.noWO ?? "");
+    setUbah(true);
+  };
+
   const catatTemuan = () => {
+    if (level === null) {
+      toast.error("Pilih level penanganan dulu (Lv.1 – Lv.4).");
+      return;
+    }
     const isi = uraian.trim() || (r?.catatan ?? "").trim();
     if (!isi) {
       toast.error("Uraian temuan wajib diisi");
+      return;
+    }
+    if (level >= 3 && !mitigasi.trim()) {
+      toast.error("Mitigasi darurat wajib diisi untuk Level 3 dan 4.");
       return;
     }
     const lvl = matriks.find((a) => a.level === level)!;
@@ -500,7 +530,8 @@ export function InspectItemScreen() {
       noWO: noWO.trim() || undefined,
     };
     addDraftTemuan(t);
-    toast.success(`Temuan dicatat — ${lvl.jalur}, Final approval: ${lvl.final}. Temuan terkirim ke server saat pemeriksaan disimpan.`);
+    setUbah(false);
+    toast.success(`Level ${level} dipilih — ${lvl.jalur}, final approval: ${lvl.final}.`);
     setMobileScreen("inspect");
   };
 
@@ -562,28 +593,41 @@ export function InspectItemScreen() {
 
         {r?.status === "M" && (
           <div className="rounded-xl border-2 border-red-200 bg-red-50/60 p-3">
-            {temuanAda ? (
-              <div className="flex w-full items-center gap-2 rounded-lg bg-white p-2.5">
-                <ShieldAlert className="h-5 w-5 shrink-0 text-red-600" />
-                <span className="text-[12px] text-slate-700">Temuan <b>Level {temuanAda.level}</b> sudah dicatat untuk item ini — akan dibuat saat disimpan</span>
+            {temuanAda && !ubah ? (
+              <div className="rounded-lg bg-white p-2.5">
+                <div className="flex items-center gap-2">
+                  <ShieldAlert className="h-5 w-5 shrink-0 text-red-600" />
+                  <span className="flex-1 text-[12px] text-slate-700">
+                    Level <b>{temuanAda.level}</b> — {matriks.find((a) => a.level === temuanAda.level)?.jalur}
+                  </span>
+                  <button onClick={mulaiUbah} className="rounded-md border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-600">Ubah</button>
+                </div>
+                <p className="mt-1.5 text-[11.5px] leading-snug text-slate-500">{temuanAda.uraian}</p>
               </div>
             ) : (
               <>
-                <p className="flex items-center gap-1.5 text-[12px] font-bold text-red-700"><Flag className="h-4 w-4" /> CATAT TEMUAN &amp; TETAPKAN JALUR APPROVAL (bila dilewati, item MERAH ini otomatis jadi temuan Level 2 saat disimpan)</p>
+                <p className="flex items-center gap-1.5 text-[12px] font-bold text-red-700"><Flag className="h-4 w-4" /> PILIH LEVEL PENANGANAN (WAJIB)</p>
                 <div className="mt-2 grid grid-cols-2 gap-1.5">
                   {matriks.map((a) => (
-                    <button key={a.level} onClick={() => setLevel(a.level)} className={cn("rounded-lg border p-2 text-left", level === a.level ? "border-forest bg-forest-soft" : "border-slate-200 bg-white")}>
+                    <button
+                      key={a.level}
+                      type="button"
+                      onClick={() => setLevel(a.level)}
+                      aria-pressed={level === a.level}
+                      className={cn("rounded-lg border-2 p-2 text-left transition", level === a.level ? "border-forest bg-forest-soft" : "border-slate-200 bg-white")}
+                    >
                       <span className="text-[12px] font-bold text-forest">Lv.{a.level}</span>
                       <p className="text-[10.5px] leading-tight text-slate-600">{a.jalur}</p>
                       <p className="text-[10px] text-slate-400">{a.sla.split("(")[0]}</p>
                     </button>
                   ))}
                 </div>
+                {level === null && <p className="mt-1.5 text-[11px] text-red-600">Belum ada level dipilih.</p>}
                 <div className="mt-2">
                   <Label className="text-[11px] font-bold text-slate-500">URAIAN TEMUAN</Label>
                   <Textarea value={uraian || r?.catatan || ""} onChange={(e) => setUraian(e.target.value)} placeholder="Jelaskan temuan, dampak, dan lokasi detail..." className="mt-1 min-h-[64px] bg-white text-[13px]" />
                 </div>
-                {level >= 3 && (
+                {level !== null && level >= 3 && (
                   <div className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2">
                     <p className="text-[11px] font-bold text-amber-700">MITIGASI DARURAT (WAJIB — Langkah 2 Guideline)</p>
                     <Textarea value={mitigasi} onChange={(e) => setMitigasi(e.target.value)} placeholder="Tindakan sementara hari itu juga: suplai air tangki, pasang terpal, genset cadangan..." className="mt-1 min-h-[54px] bg-white text-[12px]" />
@@ -591,8 +635,8 @@ export function InspectItemScreen() {
                     <input value={noWO} onChange={(e) => setNoWO(e.target.value)} placeholder="contoh: WO-014" className="mt-1 w-full rounded-md border bg-white px-2 py-1.5 text-[12px]" />
                   </div>
                 )}
-                <Button onClick={catatTemuan} className="mt-2 h-10 w-full bg-red-600 text-[13px] font-bold hover:bg-red-700">
-                  <Flag className="mr-1.5 h-4 w-4" /> Catat Temuan — Kartu Kamishibai Dibalik ke MERAH
+                <Button onClick={catatTemuan} disabled={level === null} className="mt-2 h-10 w-full bg-red-600 text-[13px] font-bold hover:bg-red-700 disabled:bg-slate-300">
+                  <Flag className="mr-1.5 h-4 w-4" /> {temuanAda ? "Simpan Perubahan Level" : "Simpan Level & Temuan"}
                 </Button>
               </>
             )}

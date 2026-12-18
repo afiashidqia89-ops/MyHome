@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Download, FileText, Loader2, WifiOff } from "lucide-react";
 import { ScreenHeader } from "@/components/mobile/frame";
 import { Button } from "@/components/ui/button";
+import { simpanBerkas } from "@/lib/unduh-berkas";
 
 // ============ PANDUAN (semua peran) ============
 // Isi layar = pilihan UNDUH PDF. File PDF ditanam di dalam aplikasi
@@ -29,15 +30,7 @@ export function GuidelineScreen() {
       const res = await fetch(b.url, { cache: "force-cache" });
       if (!res.ok) throw new Error(`File tidak ditemukan (${res.status})`);
       const blob = new Blob([await res.arrayBuffer()], { type: "application/pdf" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = b.namaFile;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-      toast.success(`${b.namaFile} diunduh`);
+      toast.success(await simpanBerkas(b.namaFile, blob));
     } catch (e) {
       toast.error(`Unduh gagal: ${(e as Error).message}`);
     } finally {
