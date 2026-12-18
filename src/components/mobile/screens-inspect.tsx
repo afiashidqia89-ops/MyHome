@@ -118,10 +118,11 @@ export function InspectNewScreen() {
     return list[0];
   };
 
+  const totalItem = master?.checklist.length ?? 20; // jumlah item mengikuti master (Excel Kartu Kamishibai)
   const mulai = () => {
     if (!barakId) return;
     startDraft(barakId); // tanpa PIC kamishibai — langsung ke form penilaian
-    toast.success(`Pemeriksaan dimulai — ${namaBarakSingkat(namaBarak(barakId), afdDipilih?.nama)} (27 item)`);
+    toast.success(`Pemeriksaan dimulai — ${namaBarakSingkat(namaBarak(barakId), afdDipilih?.nama)} (${totalItem} item)`);
   };
   const labelBarak = (nama: string) => namaBarakSingkat(nama, afdDipilih?.nama);
 
@@ -174,7 +175,7 @@ export function InspectNewScreen() {
       </div>
       <div className="shrink-0 border-t bg-white p-3">
         <Button onClick={mulai} disabled={!barakId} className="h-12 w-full bg-forest text-[14px] font-bold hover:bg-forest-deep">
-          <Camera className="mr-1.5 h-4 w-4" /> Mulai Pemeriksaan — 27 Item
+          <Camera className="mr-1.5 h-4 w-4" /> Mulai Pemeriksaan — {totalItem} Item
         </Button>
       </div>
     </div>
@@ -359,9 +360,9 @@ export function InspectScreen() {
         <div className="mt-3 rounded-xl border bg-white p-3">
           <div className="flex items-center justify-between text-[12px] text-slate-500">
             <span>Progres penilaian</span>
-            <span className="font-bold text-forest">{dinilai}/27 item</span>
+            <span className="font-bold text-forest">{dinilai}/{results.length} item</span>
           </div>
-          <Progress value={(dinilai / 27) * 100} className="mt-2 h-2" />
+          <Progress value={(dinilai / Math.max(results.length, 1)) * 100} className="mt-2 h-2" />
           <div className="mt-2 flex gap-3 text-[12px]">
             <span className="flex items-center gap-1 text-green-700"><CheckCircle2 className="h-3.5 w-3.5" /> {hijau} layak</span>
             <span className="flex items-center gap-1 text-red-600"><X className="h-3.5 w-3.5" /> {merah} tidak layak</span>
@@ -428,7 +429,7 @@ export function InspectScreen() {
           <li className={merahTanpaFoto.length === 0 ? "text-green-700" : "font-semibold text-red-600"}>
             {merahTanpaFoto.length === 0 ? "✓" : "✗"} {merah > 0 ? (merahTanpaFoto.length === 0 ? "Semua item merah sudah ada foto" : `${merahTanpaFoto.length} item merah belum difoto: ${merahTanpaFoto.map((r) => r.itemId).join(", ")}`) : "Tidak ada item merah"}
           </li>
-          <li className={dinilai > 0 ? "text-green-700" : "font-semibold text-red-600"}>{dinilai > 0 ? "✓" : "✗"} {dinilai} dari 27 item dinilai (sisanya boleh kosong)</li>
+          <li className={dinilai > 0 ? "text-green-700" : "font-semibold text-red-600"}>{dinilai > 0 ? "✓" : "✗"} {dinilai} dari {results.length} item dinilai (sisanya boleh kosong)</li>
         </ul>
         <Button onClick={simpan} disabled={menyimpan} className={cn("h-11 w-full text-[13px] font-bold", bisaSimpan ? "bg-forest hover:bg-forest-deep" : "bg-slate-400 hover:bg-slate-500")}>
           {menyimpan ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}
