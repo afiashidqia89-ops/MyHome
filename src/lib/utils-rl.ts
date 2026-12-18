@@ -143,7 +143,7 @@ export function statDashboard(inspections: Inspection[], findings: Finding[]) {
       else if (st === "M") kartuM++;
     });
   });
-  // Level item (27 item per pemeriksaan)
+  // Level item (20 item per pemeriksaan)
   let h = 0;
   let m = 0;
   rows.forEach((i) => {

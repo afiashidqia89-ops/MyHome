@@ -31,35 +31,29 @@ export const KARTU: Kartu[] = [
 export const FOKUS_EMPLASEMEN =
   "Perumahan, Air Bersih & MCK, Listrik, Dapur, K3 & Fasilitas Pendukung";
 
-// ---------- Checklist pemeriksaan (27 item dari Excel) ----------
+// ---------- Checklist pemeriksaan (20 item = 4 kartu × 5 item, mengikuti Excel Kartu Kamishibai) ----------
+// Tanda koma / '&' di dalam nama item BUKAN pemisah: satu baris = satu poin pemeriksaan.
 export const CHECKLIST: ChecklistItem[] = [
-  { id: "A1", kartu: "KMS-01", nomor: 1, label: "Kondisi atap", standar: "Atap utuh, tidak bocor, rangka tidak lapuk, penutup rapat." },
-  { id: "A2", kartu: "KMS-01", nomor: 2, label: "Kondisi dinding", standar: "Dinding tidak retak/lapuk, tidak bocor, cat terawat." },
-  { id: "A3", kartu: "KMS-01", nomor: 3, label: "Kondisi lantai", standar: "Lantai utuh, kering, tidak berlubang, tidak licin." },
-  { id: "A4", kartu: "KMS-01", nomor: 4, label: "Pintu", standar: "Pintu utuh, engsel & kunci berfungsi, dapat dikunci." },
-  { id: "A5", kartu: "KMS-01", nomor: 5, label: "Jendela", standar: "Jendela utuh, kaca lengkap, buka-tutup lancar." },
-  { id: "A6", kartu: "KMS-01", nomor: 6, label: "Ventilasi", standar: "Ventilasi cukup (min. 10% luas lantai), aliran udara baik." },
-  { id: "A7", kartu: "KMS-01", nomor: 7, label: "Kapasitas & kepadatan kamar", standar: "Maks. 4 orang/kamar (min. 4 m² per orang), tidak over kapasitas." },
-  { id: "A8", kartu: "KMS-01", nomor: 8, label: "Ketersediaan fasilitas penerangan", standar: "Penerangan kamar & area umum berfungsi 100%." },
-  { id: "B1", kartu: "KMS-02", nomor: 1, label: "Pasokan & kualitas air bersih", standar: "Air bersih mengalir 24 jam, jernih, tidak berbau." },
-  { id: "B2", kartu: "KMS-02", nomor: 2, label: "Kecukupan air minum penghuni", standar: "Air minum tersedia setiap hari (min. 2 L/orang/hari)." },
-  { id: "B3", kartu: "KMS-02", nomor: 3, label: "Rasio & kondisi kamar mandi/WC", standar: "Rasio maks. 10 orang/kamar mandi, bersih, tidak berbau." },
-  { id: "B4", kartu: "KMS-02", nomor: 4, label: "Saluran pembuangan", standar: "Saluran mengalir, tidak tersumbat, tidak menggenang." },
-  { id: "B5", kartu: "KMS-02", nomor: 5, label: "Septic tank", standar: "Septic tank berfungsi, tidak bocor, jarak aman dari sumur/dapur." },
-  { id: "C1", kartu: "KMS-03", nomor: 1, label: "Jam nyala", standar: "Listrik menyala min. 18 jam/hari (24 jam bila PLN/genset)." },
-  { id: "C2", kartu: "KMS-03", nomor: 2, label: "Kestabilan listrik", standar: "Tegangan stabil, tidak sering padam, genset cadangan siap." },
-  { id: "C3", kartu: "KMS-03", nomor: 3, label: "Keamanan instalasi dan stop kontak", standar: "Instalasi tertata, stop kontak aman, kabel tidak menjuntai." },
-  { id: "C4", kartu: "KMS-03", nomor: 4, label: "Penerangan jalan & area MCK", standar: "Lampu jalan & area MCK menyala malam hari 100%." },
-  { id: "C5", kartu: "KMS-03", nomor: 5, label: "Kelayakan area dapur & tempat masak", standar: "Dapur layak, berventilasi, terpisah dari kamar tidur." },
-  { id: "C6", kartu: "KMS-03", nomor: 6, label: "Ketersediaan sembako", standar: "Sembako tersedia (lapak/koperasi) & harga terjangkau." },
-  { id: "D1", kartu: "KMS-04", nomor: 1, label: "Ketersediaan obat (P3K)", standar: "Kotak P3K terisi lengkap & dicek bulanan." },
-  { id: "D2", kartu: "KMS-04", nomor: 2, label: "APAR emplacement", standar: "APAR tersedia, tekanan normal, diperiksa rutin." },
-  { id: "D3", kartu: "KMS-04", nomor: 3, label: "Pendapatan pemanen setiap bulan", standar: "Pendapatan dibayar setiap bulan, slip pembayaran jelas." },
-  { id: "D4", kartu: "KMS-04", nomor: 4, label: "Tempat penitipan anak", standar: "TPA tersedia, bersih, diawasi pengasuh." },
-  { id: "D5", kartu: "KMS-04", nomor: 5, label: "Ketersediaan AJK pemanen", standar: "AJK pemanen terbentuk & aktif berfungsi." },
-  { id: "D6", kartu: "KMS-04", nomor: 6, label: "Ketersediaan AJK anak sekolah", standar: "AJK anak sekolah terbentuk & aktif berfungsi." },
-  { id: "D7", kartu: "KMS-04", nomor: 7, label: "Sarana ibadah", standar: "Sarana ibadah tersedia, bersih, terawat." },
-  { id: "D8", kartu: "KMS-04", nomor: 8, label: "Pos keamanan", standar: "Pos keamanan berfungsi 24 jam, kartu pengawalan terisi." },
+  { id: "A1", kartu: "KMS-01", nomor: 1, label: "Kondisi Atap, Dinding & Lantai", standar: "Atap seng/genteng tidak bocor, dinding kokoh tidak berlubang, dan lantai semen/papan rata serta kering." },
+  { id: "A2", kartu: "KMS-01", nomor: 2, label: "Pintu, Jendela & Ventilasi", standar: "Pintu dan jendela berfungsi baik dengan kunci pengaman, serta ventilasi udara cukup agar kamar tidak pengap." },
+  { id: "A3", kartu: "KMS-01", nomor: 3, label: "Kapasitas & Kepadatan Kamar", standar: "Jumlah penghuni sesuai standar kapasitas kamar (tidak over-capacity) dan tersedia tempat tidur/dipan yang layak." },
+  { id: "A4", kartu: "KMS-01", nomor: 4, label: "Kebersihan Lingkungan Pondok", standar: "Halaman sekitar barak bebas semak belukar, tidak ada genangan air limbah, dan tersedia tempat sampah tertutup." },
+  { id: "A5", kartu: "KMS-01", nomor: 5, label: "Ketersediaan Fasilitas Penerangan", standar: "Tersedia Fasilitas Penerangan (Listrik/Genset) dalam kondisi baik" },
+  { id: "B1", kartu: "KMS-02", nomor: 1, label: "Pasokan & Kualitas Air Bersih", standar: "Air mengalir lancar 24 jam ke bak penampungan/tandon, kondisi air jernih, tidak berbau, dan layak untuk mandi/cuci." },
+  { id: "B2", kartu: "KMS-02", nomor: 2, label: "Kecukupan Air Minum TK Panen", standar: "Tersedia fasilitas air minum bersih/galon isi ulang atau instalasi air siap masak yang memadai untuk bekal ke blok." },
+  { id: "B3", kartu: "KMS-02", nomor: 3, label: "Rasio & Kondisi Kamar Mandi/WC", standar: "Jumlah pintu MCK mencukupi rasio jumlah TK Panen, pintu dapat dikunci, kloset berfungsi, dan bak air tidak bocor." },
+  { id: "B4", kartu: "KMS-02", nomor: 4, label: "Saluran Pembuangan", standar: "Saluran pembuangan air limbah (SPAL) dari kamar mandi dan tempat cuci mengalir lancar" },
+  { id: "B5", kartu: "KMS-02", nomor: 5, label: "Septic Tank", standar: "Septic Tank tidak Meluap dan Tidak tercium bau tidak sedap" },
+  { id: "C1", kartu: "KMS-03", nomor: 1, label: "Jam Nyala & Kestabilan Listrik", standar: "Pasokan listrik (PLN/Genset kebun) menyala sesuai jadwal penuh (terutama dini hari saat persiapan panen & malam hari)." },
+  { id: "C2", kartu: "KMS-03", nomor: 2, label: "Keamanan Instalasi & Stop Kontak", standar: "Kabel listrik tertata rapi (tidak menjuntai/terkelupas), MCB berfungsi, dan stop kontak aman dari percikan air." },
+  { id: "C3", kartu: "KMS-03", nomor: 3, label: "Penerangan Jalan & Area MCK", standar: "Lampu jalan emplasemen dan lampu di area MCK menyala terang untuk keamanan TK Panen di pagi buta/malam hari." },
+  { id: "C4", kartu: "KMS-03", nomor: 4, label: "Kelayakan Area Dapur & Tempat Masak", standar: "Area dapur memiliki ventilasi asap yang baik, alat masak tersedia, meja/tempat masak aman dari bahaya kebakaran, dan saluran cuci piring lancar." },
+  { id: "C5", kartu: "KMS-03", nomor: 5, label: "Ketersediaan Sembako", standar: "Sembako Tersedia, cukup untuk persediaan sampai 2 minggu kedepan" },
+  { id: "D1", kartu: "KMS-04", nomor: 1, label: "Ketersediaan Obat (P3K) & APAR Emplasemen", standar: "Kotak P3K tersedia di pos/kantor emplasemen dengan stok obat dasar lengkap (obat demam, diare, luka, antiseptik) & Tersedia APAR di area strategis Barak/Emplasemen" },
+  { id: "D2", kartu: "KMS-04", nomor: 2, label: "Pendapatan Pemanen setiap Bulan", standar: "Minimal sesuai dengan upah minimal kabupaten (UMK)" },
+  { id: "D3", kartu: "KMS-04", nomor: 3, label: "Tempat Penitipan Anak (TPA / Creche)", standar: "Bagi TK Panen berkeluarga, TPA tersedia dalam kondisi bersih, aman, layak anak, serta dijaga pengasuh aktif." },
+  { id: "D4", kartu: "KMS-04", nomor: 4, label: "Ketersediaan AJK Pemanen dan Antar Jemput Anak Sekolah", standar: "AJK Pemanen dan Antar Jemput Anak Sekolah tersedia dan dapat beroperasi dengan Laik Jalan" },
+  { id: "D5", kartu: "KMS-04", nomor: 5, label: "Sarana Ibadah & Keamanan Pos Jaga", standar: "Mushola/tempat ibadah bersih dan terawat, serta portal/pos keamanan emplasemen dijaga petugas untuk ketenangan istirahat TK." },
 ];
 
 // ---------- Matriks approval (Guideline Auditor, Level 1-4) ----------
@@ -255,9 +249,9 @@ function resultsFor(spesial: Record<string, { status: StatusNilai; catatan?: str
 export function buildInspections(): Inspection[] {
   const f1 = fotoSvg("A1 Atap", "Perumahan I-1 • -0.0508, 109.3202 • 02 Nov 2026");
   const f2 = fotoSvg("B1 Air", "Perumahan I-2 • -0.0519, 109.3221 • 02 Nov 2026");
-  const f3 = fotoSvg("C3 Instalasi", "Perumahan II-1 • -0.0451, 109.3306 • 09 Nov 2026");
-  const f4 = fotoSvg("C4 Lampu MCK", "Perumahan I-3 • -0.0501, 109.3224 • 16 Nov 2026");
-  const f5 = fotoSvg("A4 Pintu", "Perumahan III-1 • -0.0571, 109.3119 • 16 Nov 2026");
+  const f3 = fotoSvg("C2 Instalasi", "Perumahan II-1 • -0.0451, 109.3306 • 09 Nov 2026");
+  const f4 = fotoSvg("C3 Lampu MCK", "Perumahan I-3 • -0.0501, 109.3224 • 16 Nov 2026");
+  const f5 = fotoSvg("A2 Pintu", "Perumahan III-1 • -0.0571, 109.3119 • 16 Nov 2026");
   const f6 = fotoSvg("B2 Air Minum", "Perumahan III-2 • -0.0583, 109.3131 • 23 Nov 2026");
   const f7 = fotoSvg("D1 P3K", "Perumahan I-1 • -0.0508, 109.3202 • 23 Nov 2026");
 
@@ -275,22 +269,21 @@ export function buildInspections(): Inspection[] {
   const map: Record<string, Record<string, { status: StatusNilai; catatan?: string; foto?: string }>> = {
     i1: {
       A1: { status: "M", catatan: "Rangka atap blok tengah lapuk, bocor pada 4 titik saat hujan.", foto: f1 },
-      A2: { status: "H", catatan: "Dinding bagian belakang mulai pudar, masih layak." },
+      A2: { status: "H", catatan: "Pintu, jendela & ventilasi masih berfungsi baik." },
     },
     i2: {
       B1: { status: "M", catatan: "Keran tangki utama bocor, tekanan air rendah pagi hari.", foto: f2 },
       B2: { status: "H", catatan: "Air minum tersedia via galon lapak." },
     },
     i3: {
-      C3: { status: "M", catatan: "Kabel instalasi kamar 3–5 menjuntai tanpa pelindung, stop kontak longgar.", foto: f3 },
+      C2: { status: "M", catatan: "Kabel instalasi kamar 3–5 menjuntai tanpa pelindung, stop kontak longgar.", foto: f3 },
     },
     i4: {},
     i5: {
-      C4: { status: "M", catatan: "Lampu jalan area MCK mati, area gelap total malam hari.", foto: f4 },
+      C3: { status: "M", catatan: "Lampu jalan area MCK mati, area gelap total malam hari.", foto: f4 },
     },
     i6: {
-      A4: { status: "M", catatan: "Pintu kamar 2 rusak: engsel lepas, daun pintu menyentuh lantai.", foto: f5 },
-      A5: { status: "H", catatan: "Jendela kamar 2 kaca retak tipis, masih aman." },
+      A2: { status: "M", catatan: "Pintu kamar 2 rusak: engsel lepas, daun pintu menyentuh lantai. Kaca jendela retak tipis, masih aman.", foto: f5 },
     },
     i7: {
       B2: { status: "M", catatan: "Tangki air minum kering 2 hari, penghuni tanpa air minum.", foto: f6 },
@@ -333,9 +326,9 @@ export function buildFindings(): Finding[] {
   return [
     { id: "tnd1", kode: "TND-001", inspectionId: "i1", barakId: "B-I1", afdelingId: "AF1", itemId: "A1", uraian: "Rangka atap blok tengah lapuk, bocor pada 4 titik saat hujan. Perlu penggantian rangka blok oleh tim teknis.", level: 3, noWO: "WO-012", targetSelesai: "2026-11-30", status: "CLOSED", auditeeId: "u3", createdAt: "2026-11-02T10:30:00", followUps: fu1 },
     { id: "tnd2", kode: "TND-002", inspectionId: "i2", barakId: "B-I2", afdelingId: "AF1", itemId: "B1", uraian: "Keran tangki utama bocor, tekanan air rendah pada pagi hari.", level: 2, targetSelesai: "2026-11-09", status: "VERIFIED", auditeeId: "u3", createdAt: "2026-11-02T11:15:00", followUps: fu2 },
-    { id: "tnd3", kode: "TND-003", inspectionId: "i3", barakId: "B-II1", afdelingId: "AF2", itemId: "C3", uraian: "Kabel instalasi kamar 3–5 menjuntai tanpa pelindung, stop kontak longgar — risiko sengatan listrik.", level: 2, targetSelesai: "2026-11-16", status: "SUBMITTED", auditeeId: "u4", createdAt: "2026-11-09T09:20:00", followUps: fu4 },
-    { id: "tnd4", kode: "TND-004", inspectionId: "i5", barakId: "B-I3", afdelingId: "AF1", itemId: "C4", uraian: "Lampu jalan area MCK mati, area gelap total pada malam hari.", level: 1, targetSelesai: "2026-11-19", status: "IN_PROGRESS", auditeeId: "u3", createdAt: "2026-11-16T10:05:00", followUps: [] },
-    { id: "tnd5", kode: "TND-005", inspectionId: "i6", barakId: "B-III1", afdelingId: "AF3", itemId: "A4", uraian: "Pintu kamar 2 rusak: engsel lepas, daun pintu menyentuh lantai.", level: 1, targetSelesai: "2026-11-19", status: "OPEN", auditeeId: "u4", createdAt: "2026-11-16T11:40:00", followUps: [] },
+    { id: "tnd3", kode: "TND-003", inspectionId: "i3", barakId: "B-II1", afdelingId: "AF2", itemId: "C2", uraian: "Kabel instalasi kamar 3–5 menjuntai tanpa pelindung, stop kontak longgar — risiko sengatan listrik.", level: 2, targetSelesai: "2026-11-16", status: "SUBMITTED", auditeeId: "u4", createdAt: "2026-11-09T09:20:00", followUps: fu4 },
+    { id: "tnd4", kode: "TND-004", inspectionId: "i5", barakId: "B-I3", afdelingId: "AF1", itemId: "C3", uraian: "Lampu jalan area MCK mati, area gelap total pada malam hari.", level: 1, targetSelesai: "2026-11-19", status: "IN_PROGRESS", auditeeId: "u3", createdAt: "2026-11-16T10:05:00", followUps: [] },
+    { id: "tnd5", kode: "TND-005", inspectionId: "i6", barakId: "B-III1", afdelingId: "AF3", itemId: "A2", uraian: "Pintu kamar 2 rusak: engsel lepas, daun pintu menyentuh lantai.", level: 1, targetSelesai: "2026-11-19", status: "OPEN", auditeeId: "u4", createdAt: "2026-11-16T11:40:00", followUps: [] },
     { id: "tnd6", kode: "TND-006", inspectionId: "i7", barakId: "B-III2", afdelingId: "AF3", itemId: "B2", uraian: "Tangki air minum kering 2 hari — penghuni tidak memiliki air minum. Butuh sumur bor/tangki besar (eskalasi).", level: 3, mitigasiDarurat: "Suplai air tangki mobil 2.000 L hari itu juga + larangan memakai air keran untuk konsumsi sampai tangki terisi.", targetSelesai: "2026-12-07", status: "OPEN", auditeeId: "u4", createdAt: "2026-11-23T08:40:00", followUps: [] },
     { id: "tnd7", kode: "TND-007", inspectionId: "i8", barakId: "B-I1", afdelingId: "AF1", itemId: "D1", uraian: "Kotak P3K perumahan kosong, tidak ada obat cadangan sejak audit terakhir.", level: 2, targetSelesai: "2026-11-30", status: "OPEN", auditeeId: "u3", createdAt: "2026-11-23T09:10:00", followUps: [] },
   ];
