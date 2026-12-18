@@ -61,7 +61,7 @@ export function PetaKlien({ filterAfdeling, kebunAktif }: { filterAfdeling: stri
               ) : (
                 <p className="mt-1.5 text-[11px] italic text-slate-500">Belum pernah diaudit — masuk jadwal Kamishibai</p>
               )}
-              <p className="mt-1 text-[9px] text-slate-400">{master?.kartu.length ?? 4} kartu • 27 item per pemeriksaan</p>
+              <p className="mt-1 text-[9px] text-slate-400">{master?.kartu.length ?? 4} kartu • {master?.checklist.length ?? 20} item per pemeriksaan</p>
             </div>
           </Popup>
         </Marker>

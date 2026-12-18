@@ -2,7 +2,7 @@
 // ============================================================
 // RumahLayak — Menu DETAIL PEMERIKSAAN (portal web)
 // Fitur:
-//  • Rincian hasil pemeriksaan per item (27 item, 4 kartu) + foto
+//  • Rincian hasil pemeriksaan per item (20 item, 4 kartu) + foto
 //  • Status perbaikan auditee per temuan (mana yang sudah close)
 //    beserta bukti tindak lanjut — kartu kembali HIJAU saat semua
 //    temuan sudah ditutup & diverifikasi (data Rekap ikut ter-update)
