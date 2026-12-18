@@ -54,7 +54,8 @@ interface StoreState {
   setDraftNote: (itemId: string, note: string) => void;
   addDraftFoto: (itemId: string, foto: Foto) => void;
   removeDraftFoto: (itemId: string, fotoId: string) => void;
-  addDraftTemuan: (t: DraftTemuan) => void;
+  addDraftTemuan: (t: DraftTemuan) => void; // simpan/ganti temuan untuk item yang sama (1 item = 1 temuan)
+  removeDraftTemuan: (itemId: string) => void;
   setDraftKesimpulan: (s: string) => void;
 }
 
@@ -105,6 +106,8 @@ export const useStore = create<StoreState>()((set) => ({
       draft: {
         ...s.draft,
         lastGradedId: itemId, // catat item terakhir dinilai → daftar lanjut ke item di bawahnya
+        // Temuan hanya berlaku untuk item MERAH: dinilai ulang jadi HIJAU → temuannya ikut dibuang.
+        temuan: status === "M" ? s.draft.temuan : s.draft.temuan.filter((t) => t.itemId !== itemId),
         results: { ...s.draft.results, [itemId]: { ...(s.draft.results[itemId] ?? { status: null, catatan: "", fotos: [] }), status } },
       },
     })),
@@ -136,7 +139,8 @@ export const useStore = create<StoreState>()((set) => ({
         },
       };
     }),
-  addDraftTemuan: (t) => set((s) => ({ draft: { ...s.draft, temuan: [...s.draft.temuan, t] } })),
+  addDraftTemuan: (t) => set((s) => ({ draft: { ...s.draft, temuan: [...s.draft.temuan.filter((x) => x.itemId !== t.itemId), t] } })),
+  removeDraftTemuan: (itemId) => set((s) => ({ draft: { ...s.draft, temuan: s.draft.temuan.filter((x) => x.itemId !== itemId) } })),
   setDraftKesimpulan: (kes) => set((s) => ({ draft: { ...s.draft, kesimpulan: kes } })),
 }));
 
