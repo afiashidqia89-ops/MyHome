@@ -6,7 +6,7 @@ import type { Prisma } from "@prisma/client";
 import { randomBytes, randomUUID } from "node:crypto";
 
 export const runtime = "nodejs";
-export const maxDuration = 60; // simpan 27 item + foto butuh lebih dari batas bawaan
+export const maxDuration = 60; // simpan 20 item + foto butuh lebih dari batas bawaan
 
 // KODE TRANSAKSI: PRM-<tanggal YYYYMMDD WIB>-<5 karakter acak> — mis. PRM-20261128-7K3QX.
 // Memuat tanggal + kode unik sehingga dua perangkat yang menyimpan di hari/minggu yang
