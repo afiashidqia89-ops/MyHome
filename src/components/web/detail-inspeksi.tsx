@@ -337,7 +337,7 @@ function PanelDetail({ insp, findings, admin, onHapus, menghapus }: { insp: Insp
               return (
                 <div key={k.id} className="rounded border border-slate-100">
                   <div className="flex items-center gap-2 border-b bg-slate-50 px-2.5 py-1.5">
-                    <span className="text-[11px] font-bold text-slate-700">{k.id} • {k.nama}</span>
+                    <span className="text-[11px] font-bold text-slate-700">{k.nama}</span>
                     {perbaikanSelesai ? (
                       <span className="ml-auto inline-flex items-center gap-1 rounded bg-green-600 px-1.5 py-0.5 text-[10px] font-bold text-white" title="Kartu kembali HIJAU — semua temuan kartu ini sudah ditutup & diverifikasi">
                         H <CheckCircle2 className="h-3 w-3" /> perbaikan selesai

@@ -138,7 +138,7 @@ export function WebDashboard() {
 
         <div className="rounded-xl border bg-white p-4 shadow-sm">
           <h3 className="text-[13px] font-bold text-slate-800">Temuan per Kartu Pemeriksaan</h3>
-          <p className="text-[11px] text-slate-500">Distribusi temuan menurut kartu KMS-01 s.d. KMS-04</p>
+          <p className="text-[11px] text-slate-500">Distribusi temuan menurut kartu pemeriksaan</p>
           {temuanPerKartu.length === 0 ? (
             <div className="flex h-56 items-center justify-center text-[12px] italic text-slate-400">Belum ada temuan — semua kartu bersih.</div>
           ) : (
