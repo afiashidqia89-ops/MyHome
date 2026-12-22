@@ -1,6 +1,6 @@
 "use client";
 // ============================================================
-// MyHome — KAMERA BAWAAN APLIKASI (overlay penuh, getUserMedia)
+// RumahKita — KAMERA BAWAAN APLIKASI (overlay penuh, getUserMedia)
 //
 // Menggantikan pembukaan aplikasi kamera eksternal: pratinjau langsung
 // (video penuh layar) berada DI DALAM aplikasi, dengan tombol jepret,
@@ -135,7 +135,7 @@ export function KameraBawaan({ judul, sub, onHasil, onTutup }: KameraBawaanProps
       <div className="flex shrink-0 items-center gap-2 bg-black/80 px-4 py-2.5">
         <Camera className="h-4 w-4 text-gold" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-bold leading-tight">Kamera Rumah Kita</p>
+          <p className="truncate text-[14px] font-bold leading-tight">Kamera RumahKita</p>
           <p className="truncate text-[11.5px] text-white/60">{judul}</p>
         </div>
         <button onClick={onTutup} aria-label="Tutup kamera" className="rounded-full bg-white/15 p-2 text-white transition hover:bg-white/25">

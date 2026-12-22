@@ -27,7 +27,7 @@ export function LogoMark({ size = 56 }: { size?: number }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src="/icon-192.png"
-      alt="Logo Rumah Kita"
+      alt="Logo RumahKita"
       width={size}
       height={size}
       className="shrink-0 select-none"
@@ -138,7 +138,7 @@ export function LoginScreen() {
       <div className="relative z-10 flex-1 overflow-y-auto thin-scroll px-5 py-6">
       <div className="flex flex-col items-center pt-6 text-center">
         <LogoMark size={64} />
-        <h1 className="mt-2 text-xl font-extrabold">Rumah Kita</h1>
+        <h1 className="mt-2 text-xl font-extrabold">RumahKita</h1>
         <p className="text-[12px] text-white/90">Kamishibai Emplasemen Perumahan — Sistem Produksi</p>
       </div>
 

@@ -1,6 +1,6 @@
 "use client";
 // ============================================================
-// MyHome — Menu TEMUAN & FOLLOW UP (gabungan menu Temuan + Follow Up)
+// RumahKita — Menu TEMUAN & FOLLOW UP (gabungan menu Temuan + Follow Up)
 //
 // Konsolidasi menu (permintaan: informasi kedua menu hampir sama):
 //   • Segmen FOLLOW UP  : tugas perbaikan berjalan + menunggu verifikasi

@@ -1,6 +1,6 @@
 "use client";
 // ============================================================
-// MyHome — BERANDA (layar pertama SEMUA peran setelah login)
+// RumahKita — BERANDA (layar pertama SEMUA peran setelah login)
 //
 // Isi (diringkas sesuai permintaan — tanpa baris binding,
 // tanpa banner aksi utama, tanpa blok status sinkronisasi):
@@ -32,11 +32,11 @@ export function BerandaScreen() {
 
   return (
     <div className="flex h-full flex-col">
-      <ScreenHeader title="Beranda" sub={`${periode ? `Periode ${periode}` : "Rumah Kita"} — Kamishibai Emplasemen`} />
+      <ScreenHeader title="Beranda" sub={`${periode ? `Periode ${periode}` : "RumahKita"} — Kamishibai Emplasemen`} />
 
       <div className="flex-1 space-y-3 overflow-y-auto thin-scroll p-3">
         {/* ---- SAPAAN ---- */}
-        <div className="rounded-2xl bg-gradient-to-br from-forest to-forest-deep p-4 text-white">
+        <div className="flex min-h-[170px] flex-col justify-end rounded-3xl bg-forest-deep bg-cover bg-center p-4 text-white" style={{ backgroundImage: "linear-gradient(transparent 20%, rgba(9,28,17,.92)), url(/login-cover-mobile.jpg)" }}>
           <div className="flex items-center gap-3">
             <LogoMark size={44} />
             <div className="min-w-0">

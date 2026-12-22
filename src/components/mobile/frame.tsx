@@ -88,7 +88,7 @@ export function BottomNav() {
   };
 
   return (
-    <nav className="shrink-0 border-t bg-white px-2 pb-2 pt-1.5 shadow-[0_-2px_10px_rgba(2,44,20,0.06)]">
+    <nav className="shrink-0 rounded-t-3xl bg-white px-3 pb-2 pt-2 shadow-[0_-8px_24px_rgba(20,38,28,0.10)]">
       <ul className="flex items-stretch justify-between">
         {NAV.map((n) => {
           // Seluruh alur inspeksi (pilih perumahan → formulir → detail item) menyorot tab Pemeriksaan.
