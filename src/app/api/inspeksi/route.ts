@@ -41,6 +41,8 @@ function serialize(i: Row) {
     afdelingId: i.barak.afdelingId,
     barakId: i.barakId,
     auditorId: i.auditorId,
+    auditorNama: i.auditor.nama,
+    auditorJabatan: i.auditor.jabatan ?? undefined,
     picLabel: i.picLabel,
     kesimpulan: i.kesimpulan ?? undefined,
     sync: (i.status === "DRAFT" ? "draft" : "synced") as "draft" | "synced",
