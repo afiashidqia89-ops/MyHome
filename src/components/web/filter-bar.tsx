@@ -40,41 +40,42 @@ export function FilterWilayah({ value, onChange }: { value: FilterWilayahValue; 
 
   const bisaReset = value.estateId || value.kebunId || value.afdelingId;
 
+  // "contents": isi ikut baris flex milik halaman, sehingga sejajar dengan filter lain
   return (
-    <div className="flex flex-wrap items-end gap-2">
-      <div className="min-w-[170px]">
+    <div className="contents">
+      <div className="w-[160px]">
         <Label className="mb-1 text-[10px] font-bold uppercase text-slate-400">Estate (Area)</Label>
         <Select
           value={value.estateId ?? "SEMUA"}
           onValueChange={(v) => ganti({ estateId: v === "SEMUA" ? null : v })}
         >
-          <SelectTrigger className="h-9 text-[12px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-full text-[12px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="SEMUA">Semua estate</SelectItem>
             {(master?.estates ?? []).map((e) => <SelectItem key={e.id} value={e.id}>{e.nama}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
-      <div className="min-w-[170px]">
+      <div className="w-[160px]">
         <Label className="mb-1 text-[10px] font-bold uppercase text-slate-400">Kebun</Label>
         <Select
           value={value.kebunId ?? "SEMUA"}
           onValueChange={(v) => ganti({ kebunId: v === "SEMUA" ? null : v })}
         >
-          <SelectTrigger className="h-9 text-[12px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-full text-[12px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="SEMUA">Semua kebun</SelectItem>
             {kebuns.map((k) => <SelectItem key={k.id} value={k.id}>{k.nama}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
-      <div className="min-w-[170px]">
+      <div className="w-[160px]">
         <Label className="mb-1 text-[10px] font-bold uppercase text-slate-400">Afdeling</Label>
         <Select
           value={value.afdelingId ?? "SEMUA"}
           onValueChange={(v) => ganti({ afdelingId: v === "SEMUA" ? null : v })}
         >
-          <SelectTrigger className="h-9 text-[12px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-full text-[12px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="SEMUA">Semua afdeling</SelectItem>
             {afdelings.map((a) => <SelectItem key={a.id} value={a.id}>{a.nama}</SelectItem>)}
@@ -99,7 +100,7 @@ export interface FilterTanggalValue {
 export function FilterTanggal({ value, onChange }: { value: FilterTanggalValue; onChange: (v: FilterTanggalValue) => void }) {
   const aktif = value.dari || value.sampai;
   return (
-    <div className="flex flex-wrap items-end gap-2">
+    <div className="contents">
       <div>
         <Label className="mb-1 text-[10px] font-bold uppercase text-slate-400">Dari Tanggal</Label>
         <Input

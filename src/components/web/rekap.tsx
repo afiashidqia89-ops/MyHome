@@ -131,24 +131,22 @@ export function WebRekap() {
     <div className="space-y-4">
       {/* Filter: wilayah (sesuai binding) + tanggal + minggu + export */}
       <div className="space-y-3 rounded-xl border bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end gap-2">
           <FilterWilayah value={wilayah} onChange={setWilayah} />
-          <Button onClick={ekspor} className="bg-forest text-[12px] font-semibold hover:bg-forest-deep">
-            <FileSpreadsheet className="mr-1.5 h-4 w-4" /> Export XLSX
-          </Button>
-        </div>
-        <div className="flex flex-wrap items-end justify-between gap-3">
           <FilterTanggal value={tanggal} onChange={setTanggal} />
           <div>
             <p className="mb-1 text-[10px] font-bold uppercase text-slate-400">Minggu Audit</p>
             <div className="flex gap-1">
               {(["SEMUA", 1, 2, 3, 4] as const).map((w) => (
-                <button key={w} onClick={() => setMinggu(w)} className={cn("rounded-lg border px-3 py-1.5 text-[11px] font-bold", minggu === w ? "border-forest bg-forest text-white" : "border-slate-200 bg-white text-slate-600 hover:border-forest")}>
+                <button key={w} onClick={() => setMinggu(w)} className={cn("rounded-lg border h-9 px-3 text-[11px] font-bold", minggu === w ? "border-forest bg-forest text-white" : "border-slate-200 bg-white text-slate-600 hover:border-forest")}>
                   {w === "SEMUA" ? "Semua" : `W${w}`}
                 </button>
               ))}
             </div>
           </div>
+          <Button onClick={ekspor} className="ml-auto h-9 bg-forest text-[12px] font-semibold hover:bg-forest-deep">
+            <FileSpreadsheet className="mr-1.5 h-4 w-4" /> Export XLSX
+          </Button>
         </div>
         <p className="text-[10.5px] text-slate-400">
           Pilihan wilayah otomatis mengikuti unit tempat akun Anda didaftarkan (binding){admin ? "" : " — hanya admin corporate dapat melihat lintas kebun"}.

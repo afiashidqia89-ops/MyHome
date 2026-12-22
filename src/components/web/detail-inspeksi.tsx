@@ -127,10 +127,10 @@ export function WebDetailPemeriksaan() {
     <div className="space-y-4">
       {/* Filter wilayah + tanggal */}
       <div className="space-y-3 rounded-xl border bg-white p-4 shadow-sm">
-        <FilterWilayah value={wilayah} onChange={setWilayah} />
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end gap-2">
+          <FilterWilayah value={wilayah} onChange={setWilayah} />
           <FilterTanggal value={tanggal} onChange={setTanggal} />
-          <div className="relative">
+          <div className="relative ml-auto">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
             <Input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari kode / afdeling / perumahan…" className="h-9 w-[240px] pl-8 text-[12px]" />
           </div>
