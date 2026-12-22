@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # ============================================================
-# MyHome — Renderer aset brand + pelengkap rename (GitHub Actions).
+# RumahKita — Renderer aset brand + pelengkap rename (GitHub Actions).
 #
 # Menghasilkan file BINER secara deterministik dari kode:
 #   - assets/icon.png        1024x1024  (sumber ikon launcher APK lama —
@@ -19,7 +19,7 @@
 # Sampul login (public/login-cover.svg) adalah file SVG statis yang
 # di-commit langsung di repo — bukan hasil render script ini.
 #
-# Sekaligus menerapkan rename "RumahLayak" -> "MyHome" pada semua
+# Sekaligus menerapkan rename "RumahLayak" -> "RumahKita" pada semua
 # string yang tampil ke pengguna (UI, judul, metadata, config, docs).
 # Idempoten: dijalankan ulang -> tidak ada perubahan.
 #
@@ -223,7 +223,7 @@ def tulis_aset():
     splash.paste(ikon, ((S - 520) // 2, (S - 520) // 2 - 60), ikon)
     d = ImageDraw.Draw(splash)
     f = font_wordmark(158)
-    teks = "MyHome"
+    teks = "RumahKita"
     tb = d.textbbox((0, 0), teks, font=f)
     d.text(((S - tb[2] + tb[0]) / 2, (S + 520) / 2 - 60 + 64), teks, font=f, fill=EMAS_CERAH)
     splash.quantize(colors=64, method=Image.MEDIANCUT, dither=Image.NONE).save(AKAR / "assets/splash.png", optimize=True)
@@ -236,7 +236,7 @@ def tulis_aset():
         print(f"  {p}: {f.stat().st_size // 1024} KB")
 
 
-# ---------------- rename RumahLayak -> MyHome (string tampil ke pengguna) ----------------
+# ---------------- rename RumahLayak -> RumahKita (string tampil ke pengguna) ----------------
 
 RENAME = [
     # --- sampul login web: teks diganti gambar perumahan asri ---
@@ -285,120 +285,120 @@ RENAME = [
           <div className="absolute left-6 top-6 flex items-center gap-3 rounded-2xl bg-black/35 px-4 py-3 text-white ring-1 ring-white/20 backdrop-blur-sm">
             <LogoMark size={44} />
             <div>
-              <p className="text-[18px] font-extrabold leading-tight">MyHome</p>
+              <p className="text-[18px] font-extrabold leading-tight">RumahKita</p>
               <p className="text-[10.5px] text-gold">Portal Web — Kamishibai Emplasemen</p>
             </div>
           </div>
         </div>"""),
     ("src/app/page.tsx",
      '              <p className="text-[16px] font-extrabold text-slate-800">RumahLayak</p>',
-     '              <p className="text-[16px] font-extrabold text-slate-800">MyHome</p>'),
+     '              <p className="text-[16px] font-extrabold text-slate-800">RumahKita</p>'),
     ("src/app/page.tsx",
      '          <p className="mt-3 text-[13px] font-bold">RumahLayak — menghubungkan ke server...</p>',
-     '          <p className="mt-3 text-[13px] font-bold">MyHome — menghubungkan ke server...</p>'),
+     '          <p className="mt-3 text-[13px] font-bold">RumahKita — menghubungkan ke server...</p>'),
     # --- metadata & tema ---
     ("src/app/layout.tsx",
      '  title: "RumahLayak — Sistem Pemeriksaan Kelayakan Perumahan & Fasilitas Karyawan",',
-     '  title: "MyHome — Sistem Pemeriksaan Kelayakan Perumahan & Fasilitas Karyawan",'),
+     '  title: "RumahKita — Sistem Pemeriksaan Kelayakan Perumahan & Fasilitas Karyawan",'),
     ("src/app/layout.tsx",
      '  keywords: ["RumahLayak", "Kamishibai", "kelayakan hunian", "estate", "audit emplasemen"],',
-     '  keywords: ["MyHome", "Kamishibai", "kelayakan hunian", "estate", "audit emplasemen"],'),
+     '  keywords: ["RumahKita", "Kamishibai", "kelayakan hunian", "estate", "audit emplasemen"],'),
     # --- portal web ---
     ("src/components/web/layout.tsx",
      '            <p className="text-[14px] font-extrabold text-white">RumahLayak</p>',
-     '            <p className="text-[14px] font-extrabold text-white">MyHome</p>'),
+     '            <p className="text-[14px] font-extrabold text-white">RumahKita</p>'),
     ("src/components/web/layout.tsx",
      "          RumahLayak — Sistem pemeriksaan kelayakan perumahan & fasilitas karyawan",
-     "          MyHome — Sistem pemeriksaan kelayakan perumahan & fasilitas karyawan"),
+     "          RumahKita — Sistem pemeriksaan kelayakan perumahan & fasilitas karyawan"),
     ("src/components/web/pengaturan.tsx",
-     'nilai="RumahLayak — Kamishibai Digital v1"', 'nilai="MyHome — Kamishibai Digital v1"'),
+     'nilai="RumahLayak — Kamishibai Digital v1"', 'nilai="RumahKita — Kamishibai Digital v1"'),
     ("src/components/web/rekap.tsx",
      "`RumahLayak_Kamishibai_${new Date().toISOString().slice(0, 10)}.xlsx`",
-     "`MyHome_Kamishibai_${new Date().toISOString().slice(0, 10)}.xlsx`"),
+     "`RumahKita_Kamishibai_${new Date().toISOString().slice(0, 10)}.xlsx`"),
     ("src/components/web/master.tsx",
      'a.download = "Template_Data_Master_RumahLayak.xlsx";',
-     'a.download = "Template_Data_Master_MyHome.xlsx";'),
+     'a.download = "Template_Data_Master_RumahKita.xlsx";'),
     ("src/components/web/docs.tsx",
-     "RumahLayak v1 produksi", "MyHome v1 produksi"),
+     "RumahLayak v1 produksi", "RumahKita v1 produksi"),
     # --- aplikasi mobile (APK) ---
     ("src/components/mobile/screens-core.tsx",
      '        <h1 className="mt-2 text-xl font-extrabold">RumahLayak</h1>',
-     '        <h1 className="mt-2 text-xl font-extrabold">MyHome</h1>'),
+     '        <h1 className="mt-2 text-xl font-extrabold">RumahKita</h1>'),
     ("src/components/mobile/screens-core.tsx",
      "`RumahLayak_Kamishibai_${new Date().toISOString().slice(0, 10)}.xlsx`",
-     "`MyHome_Kamishibai_${new Date().toISOString().slice(0, 10)}.xlsx`"),
+     "`RumahKita_Kamishibai_${new Date().toISOString().slice(0, 10)}.xlsx`"),
     ("src/components/mobile/screens-core.tsx",
      "`RumahLayak_data_${new Date().toISOString().slice(0, 10)}.json`",
-     "`MyHome_data_${new Date().toISOString().slice(0, 10)}.json`"),
+     "`RumahKita_data_${new Date().toISOString().slice(0, 10)}.json`"),
     ("src/components/mobile/screens-beranda.tsx",
      'sub={`${periode ? `Periode ${periode}` : "RumahLayak"} — Kamishibai Emplasemen`}',
-     'sub={`${periode ? `Periode ${periode}` : "MyHome"} — Kamishibai Emplasemen`}'),
+     'sub={`${periode ? `Periode ${periode}` : "RumahKita"} — Kamishibai Emplasemen`}'),
     ("src/components/mobile/kamera.tsx",
-     "Kamera RumahLayak", "Kamera MyHome"),
+     "Kamera RumahLayak", "Kamera RumahKita"),
     ("src/lib/perangkat.ts",
-     "Aplikasi → RumahLayak → izinkan Lokasi.", "Aplikasi → MyHome → izinkan Lokasi."),
+     "Aplikasi → RumahLayak → izinkan Lokasi.", "Aplikasi → RumahKita → izinkan Lokasi."),
     ("src/lib/utils-rl.ts",
-     "`RumahLayak_Kamishibai_Nov2026.xlsx`", "`MyHome_Kamishibai_Nov2026.xlsx`"),
+     "`RumahLayak_Kamishibai_Nov2026.xlsx`", "`RumahKita_Kamishibai_Nov2026.xlsx`"),
     ("src/lib/utils-rl.ts",
-     '"RumahLayak_data_Nov2026.json"', '"MyHome_data_Nov2026.json"'),
+     '"RumahLayak_data_Nov2026.json"', '"RumahKita_data_Nov2026.json"'),
     # --- API ---
     ("src/app/api/export/xlsx/route.ts",
-     '"RumahLayak_Kamishibai_${periode}.xlsx"', '"MyHome_Kamishibai_${periode}.xlsx"'),
+     '"RumahLayak_Kamishibai_${periode}.xlsx"', '"RumahKita_Kamishibai_${periode}.xlsx"'),
     ("src/app/api/export/json/route.ts",
      '"RumahLayak_data_${new Date().toISOString().slice(0, 10)}.json"',
-     '"MyHome_data_${new Date().toISOString().slice(0, 10)}.json"'),
+     '"RumahKita_data_${new Date().toISOString().slice(0, 10)}.json"'),
     ("src/app/api/health/route.ts",
      '      server: "RumahLayak API v1 (produksi)",',
-     '      server: "MyHome API v1 (produksi)",'),
+     '      server: "RumahKita API v1 (produksi)",'),
     # --- konfigurasi APK / PWA / shell ---
     ("capacitor.config.ts",
-     "// RumahLayak (MyHome) — Konfigurasi APK Android (Capacitor 8)",
-     "// MyHome — Konfigurasi APK Android (Capacitor 8)"),
+     "// RumahLayak (RumahKita) — Konfigurasi APK Android (Capacitor 8)",
+     "// RumahKita — Konfigurasi APK Android (Capacitor 8)"),
     ("capacitor.config.ts",
      'appName: process.env.APP_NAME || "RumahLayak",',
-     'appName: process.env.APP_NAME || "MyHome",'),
+     'appName: process.env.APP_NAME || "RumahKita",'),
     (".github/workflows/build-apk.yml",
-     "# RumahLayak (MyHome) — Build APK Android OTOMATIS (OFFLINE-FIRST)",
-     "# MyHome — Build APK Android OTOMATIS (OFFLINE-FIRST)"),
+     "# RumahLayak (RumahKita) — Build APK Android OTOMATIS (OFFLINE-FIRST)",
+     "# RumahKita — Build APK Android OTOMATIS (OFFLINE-FIRST)"),
     (".github/workflows/build-apk.yml",
      "#   Nilai : nama di bawah ikon + nama file APK (bila kosong: RumahLayak)",
-     "#   Nilai : nama di bawah ikon + nama file APK (bila kosong: MyHome)"),
+     "#   Nilai : nama di bawah ikon + nama file APK (bila kosong: RumahKita)"),
     (".github/workflows/build-apk.yml",
      "# nama file APK, dan judul Release. Bila kosong: RumahLayak.",
-     "# nama file APK, dan judul Release. Bila kosong: MyHome."),
+     "# nama file APK, dan judul Release. Bila kosong: RumahKita."),
     (".github/workflows/build-apk.yml",
      "APP_NAME: ${{ vars.APP_NAME || 'RumahLayak' }}",
-     "APP_NAME: ${{ vars.APP_NAME || 'MyHome' }}"),
+     "APP_NAME: ${{ vars.APP_NAME || 'RumahKita' }}"),
     (".github/workflows/build-apk.yml",
      "          name: RumahLayak-debug-apk",
-     "          name: MyHome-debug-apk"),
+     "          name: RumahKita-debug-apk"),
     ("public/manifest.webmanifest",
-     '"name": "RumahLayak",', '"name": "MyHome",'),
+     '"name": "RumahLayak",', '"name": "RumahKita",'),
     ("public/manifest.webmanifest",
-     '"short_name": "RumahLayak",', '"short_name": "MyHome",'),
+     '"short_name": "RumahLayak",', '"short_name": "RumahKita",'),
     ("www/index.html",
-     "<title>RumahLayak</title>", "<title>MyHome</title>"),
+     "<title>RumahLayak</title>", "<title>RumahKita</title>"),
     ("www/index.html",
-     'alt="Logo RumahLayak"', 'alt="Logo MyHome"'),
+     'alt="Logo RumahLayak"', 'alt="Logo RumahKita"'),
     ("www/index.html",
-     "<h1>RumahLayak</h1>", "<h1>MyHome</h1>"),
+     "<h1>RumahLayak</h1>", "<h1>RumahKita</h1>"),
     # --- dokumentasi & nama paket ---
-    ("README.md", "# RumahLayak\n", "# MyHome\n"),
+    ("README.md", "# RumahLayak\n", "# RumahKita\n"),
     ("DEPLOY.md",
      "# RumahLayak — Panduan Deployment (GitHub + Neon + Vercel)",
-     "# MyHome — Panduan Deployment (GitHub + Neon + Vercel)"),
-    ("DEPLOY.md", "`RumahLayak-debug-apk`", "`MyHome-debug-apk`"),
-    ("DEPLOY.md", "`RumahLayak-v<versi>-debug.apk`", "`MyHome-v<versi>-debug.apk`"),
-    ("DEPLOY.md", "`RumahLayak-v0.2.7-debug.apk`", "`MyHome-v0.2.7-debug.apk`"),
-    ("DEPLOY.md", '`appName: "RumahLayak"`', '`appName: "MyHome"`'),
-    ("DEPLOY.md", "kosong = `RumahLayak`", "kosong = `MyHome`"),
+     "# RumahKita — Panduan Deployment (GitHub + Neon + Vercel)"),
+    ("DEPLOY.md", "`RumahLayak-debug-apk`", "`RumahKita-debug-apk`"),
+    ("DEPLOY.md", "`RumahLayak-v<versi>-debug.apk`", "`RumahKita-v<versi>-debug.apk`"),
+    ("DEPLOY.md", "`RumahLayak-v0.2.7-debug.apk`", "`RumahKita-v0.2.7-debug.apk`"),
+    ("DEPLOY.md", '`appName: "RumahLayak"`', '`appName: "RumahKita"`'),
+    ("DEPLOY.md", "kosong = `RumahLayak`", "kosong = `RumahKita`"),
     ("package.json",
      '"name": "nextjs_tailwind_shadcn_ts",', '"name": "myhome",'),
 ]
 
 
 def terapkan_rename():
-    print("Rename RumahLayak -> MyHome:")
+    print("Rename RumahLayak -> RumahKita:")
     dipakai = 0
     for rel, lama, baru in RENAME:
         p = AKAR / rel

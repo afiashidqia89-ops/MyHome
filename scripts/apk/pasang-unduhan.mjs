@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ============================================================
-// MyHome — pasang plugin native "Unduh" (simpan berkas ke folder Download HP)
+// RumahKita — pasang plugin native "Unduh" (simpan berkas ke folder Download HP)
 //
 // Dijalankan oleh .github/workflows/build-apk.yml SETELAH `npx cap add android`
 // + `npx cap sync android`. Folder android/ dibuat ulang oleh Capacitor, jadi

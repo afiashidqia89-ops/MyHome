@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ============================================================
-// MyHome (MyHome) — terapkan IZIN PERANGKAT ke AndroidManifest
+// RumahKita (RumahKita) — terapkan IZIN PERANGKAT ke AndroidManifest
 //
 // Dipakai oleh .github/workflows/build-apk.yml, dijalankan SETELAH
 // `npx cap add android` + `npx cap sync android`.
