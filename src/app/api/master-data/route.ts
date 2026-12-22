@@ -13,17 +13,16 @@ export const maxDuration = 60; // migrasi item (sekali) bisa memakan waktu
  * user bisa terikat pada lebih dari satu estate/kebun/afdeling/perumahan
  * (checkbox pendaftaran admin). ADMIN tanpa binding menerima seluruh data.
  */
-export async function GET(req: Request) {
+export async function GET() {
   const me = await getSessionUser();
   if (!me) return unauthorized();
 
   // Samakan database dengan 20 item pemeriksaan terbaru (sekali, otomatis, idempoten).
   await pastikanItemChecklistBaru();
 
-  // ?semua=1 (aplikasi HP): kirim SELURUH data untuk disimpan offline;
-  // penyaringan tampilan sesuai unit dilakukan di HP (lib/scope-klien.ts).
-  const semua = new URL(req.url).searchParams.get("semua") === "1";
-  const scope = semua ? { ...(await muatScope(me)), semua: true } : await muatScope(me);
+  // Web maupun HP hanya menerima data unit tempat akun didaftarkan
+  // (ADMIN tanpa binding tetap menerima seluruhnya).
+  const scope = await muatScope(me);
 
   const [estates, kebunsRaw, afdelingsRaw, baraksRaw, kartu, checklist, matriks, usersRaw] = await Promise.all([
     db.estate.findMany({ orderBy: { nama: "asc" }, where: scope.semua ? undefined : { id: { in: [...scope.estateIds] } } }),
@@ -41,7 +40,8 @@ export async function GET(req: Request) {
   ]);
 
   return Response.json({
-    scopeKebunId: scope.semua ? null : [...scope.kebunIds][0] ?? null,
+    // "-" untuk akun tanpa unit: null dibaca HP sebagai "data lengkap"
+    scopeKebunId: scope.semua ? null : [...scope.kebunIds][0] ?? "-",
     scopeBinding: scope.semua ? null : [...scope.barakIds].length,
     // Scope binding LENGKAP untuk penjaga di sisi klien (peta & daftar titik):
     // klien memfilter ulang perumahan agar PASTI hanya perumahan dalam kebun
