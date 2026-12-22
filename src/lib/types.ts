@@ -110,6 +110,8 @@ export interface Inspection {
   barakId: string;
   auditorId: string;
   picLabel: string; // EM / GM
+  auditorNama?: string;
+  auditorJabatan?: string; // jabatan auditor sesuai pendaftaran user
   results: ItemResult[];
   sync: SyncStatus;
   kesimpulan?: string;

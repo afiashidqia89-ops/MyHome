@@ -178,6 +178,8 @@ function inspeksiDariAntrean(): Inspection[] {
         afdelingId: barak?.afdelingId ?? "",
         barakId: b.barakId ?? "",
         auditorId: session?.id ?? "",
+        auditorNama: session?.nama,
+        auditorJabatan: session?.jabatan ?? undefined,
         picLabel: b.picLabel === "GM" ? ("GM" as const) : ("EM" as const),
         results: b.results ?? [],
         sync: "queued" as const,
@@ -284,7 +286,7 @@ export function useAktivitas(enabled = true) {
   });
 }
 
-/** Unduh transaksi SEMUA unit ke HP (tanpa foto agar ringan) untuk dipakai offline oleh akun mana pun. */
+/** Unduh transaksi unit akun yang sedang login ke HP (tanpa foto agar ringan) untuk dipakai offline. */
 export async function unduhTransaksi() {
   const i = await api.get<{ inspeksi: Inspection[] }>("/api/inspeksi?semua=1&ringan=1", 60_000);
   simpanSnapshot("inspeksi_semua", i);
