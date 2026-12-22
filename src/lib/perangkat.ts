@@ -1,6 +1,6 @@
 "use client";
 // ============================================================
-// MyHome — Helper PERANGKAT REAL (bukan simulasi)
+// RumahKita — Helper PERANGKAT REAL (bukan simulasi)
 //
 // 1. lokasiSaatIni()   → GPS ASLI. Di APK izin lokasi DIMINTA
 //    EKSPLISIT lebih dulu (checkPermissions → requestPermissions)
@@ -40,7 +40,7 @@ export function diApk(): boolean {
 function pesanErrorLokasi(e: unknown): Error {
   const teks = String((e as Error)?.message ?? e ?? "");
   if (/denied|permission|izin/i.test(teks)) {
-    return new Error("Izin lokasi ditolak — buka Pengaturan HP → Aplikasi → Rumah Kita → izinkan Lokasi.");
+    return new Error("Izin lokasi ditolak — buka Pengaturan HP → Aplikasi → RumahKita → izinkan Lokasi.");
   }
   if (/unavailable|no location|position unavailable/i.test(teks)) {
     return new Error("Sinyal GPS tidak terjangkau — coba lagi di tempat lebih terbuka.");
@@ -68,7 +68,7 @@ async function pastikanIzinLokasi(): Promise<void> {
   } catch (e) {
     const teks = String((e as Error)?.message ?? e ?? "");
     if (/denied|ditolak/i.test(teks)) {
-      throw new Error("Izin lokasi ditolak — buka Pengaturan HP → Aplikasi → Rumah Kita → izinkan Lokasi.");
+      throw new Error("Izin lokasi ditolak — buka Pengaturan HP → Aplikasi → RumahKita → izinkan Lokasi.");
     }
     throw e; // kegagalan lain biarkan muncul apa adanya
   }
@@ -89,7 +89,7 @@ export async function lokasiSaatIni(
   if (diApk()) {
     const izin = await Geolocation.checkPermissions().catch(() => null);
     if (izin && izin.location !== "granted") {
-      throw new Error("Lokasi akurat belum diizinkan — Pengaturan HP → Aplikasi → Rumah Kita → Izin → Lokasi → aktifkan \"Gunakan lokasi akurat\".");
+      throw new Error("Lokasi akurat belum diizinkan — Pengaturan HP → Aplikasi → RumahKita → Izin → Lokasi → aktifkan \"Gunakan lokasi akurat\".");
     }
   }
 

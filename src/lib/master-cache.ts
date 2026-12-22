@@ -1,5 +1,5 @@
 // ============================================================
-// MyHome — Cache data master offline per perangkat (localStorage)
+// RumahKita — Cache data master offline per perangkat (localStorage)
 // Diunduh pra-login dari tombol gear (endpoint publik) atau otomatis
 // saat master data berhasil diambil setelah login.
 // ============================================================

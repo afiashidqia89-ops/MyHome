@@ -1,5 +1,5 @@
 // ============================================================
-// MyHome — Data seed prototipe
+// RumahKita — Data seed prototipe
 // Sumber: file "Projek aplikasi cek perumahan.xlsx"
 // (Papan Rekap Kamishibai, Menu Pemeriksaan, Riwayat, Guideline Auditor)
 // ============================================================

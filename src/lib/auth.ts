@@ -1,5 +1,5 @@
 // ============================================================
-// MyHome — Autentikasi produksi
+// RumahKita — Autentikasi produksi
 // bcryptjs (hash sandi) + jose (JWT HS256 di cookie httpOnly)
 // ============================================================
 import { cookies, headers } from "next/headers";

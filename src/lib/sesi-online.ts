@@ -1,6 +1,6 @@
 "use client";
 // ============================================================
-// MyHome — Login OFFLINE → sesi ONLINE otomatis
+// RumahKita — Login OFFLINE → sesi ONLINE otomatis
 // Sandi yang dipakai login offline disimpan SEMENTARA, terenkripsi AES
 // (kunci non-extractable di IndexedDB). Saat ada sinyal, dipakai sekali
 // untuk login ke server lalu langsung dihapus. Keluar = dihapus.

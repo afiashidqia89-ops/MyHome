@@ -1,5 +1,5 @@
 // ============================================================
-// MyHome — Inti perhitungan Papan Kamishibai (modul bersama)
+// RumahKita — Inti perhitungan Papan Kamishibai (modul bersama)
 // DIPAKAI DI SERVER & KLIEN: sengaja TANPA "use client" agar
 // route handler (mis. ekspor XLSX) boleh memanggilnya — sebelumnya
 // fungsi ini di utils-rl.ts ("use client") dan Next 16 menolak

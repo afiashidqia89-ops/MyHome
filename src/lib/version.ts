@@ -1,5 +1,5 @@
 // ============================================================
-// MyHome — Versi aplikasi (satu sumber kebenaran untuk UI,
+// RumahKita — Versi aplikasi (satu sumber kebenaran untuk UI,
 // endpoint /api/app-version, dan pembanding "Periksa Update")
 // ============================================================
 

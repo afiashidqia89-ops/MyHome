@@ -1,5 +1,5 @@
 // ============================================================
-// MyHome — Saringan TAMPILAN di HP sesuai unit terdaftar user
+// RumahKita — Saringan TAMPILAN di HP sesuai unit terdaftar user
 // HP menyimpan SEMUA data; yang tampil hanya milik unit akun.
 // Aturannya cerminan muatScope() di server (lib/scope.ts).
 // ============================================================

@@ -1,5 +1,5 @@
 // ============================================================
-// MyHome — Klien REST offline-first (token Bearer + antrean)
+// RumahKita — Klien REST offline-first (token Bearer + antrean)
 //
 // Perilaku:
 //   • GET  : sukses → simpan snapshot perangkat; gagal jaringan →

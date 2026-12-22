@@ -1,6 +1,6 @@
 "use client";
 // ============================================================
-// MyHome — Lapisan OFFLINE-FIRST (inti sinkronisasi)
+// RumahKita — Lapisan OFFLINE-FIRST (inti sinkronisasi)
 //
 // Prinsip kerja (sama seperti aplikasi Cek Blok):
 //   1. APK membawa aplikasi + data terakhir di dalam perangkat,

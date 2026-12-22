@@ -1,5 +1,5 @@
 // ============================================================
-// MyHome — Helper bersama Tindak Lanjut Otomatis (temuan MERAH)
+// RumahKita — Helper bersama Tindak Lanjut Otomatis (temuan MERAH)
 //
 // Dipakai dua tempat:
 //   1. POST /api/inspeksi      — saat auditor menyimpan pemeriksaan

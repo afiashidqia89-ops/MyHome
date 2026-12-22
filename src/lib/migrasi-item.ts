@@ -1,5 +1,5 @@
 // ============================================================
-// MyHome — Migrasi otomatis item checklist: 27 item lama → 20 item baru
+// RumahKita — Migrasi otomatis item checklist: 27 item lama → 20 item baru
 //
 // Aplikasi membaca item pemeriksaan dari tabel ChecklistItem (database), bukan
 // dari kode. Fungsi ini menyamakan database dengan CHECKLIST (src/lib/data.ts)
