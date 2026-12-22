@@ -1,5 +1,5 @@
 // ============================================================
-// Rumah Kita — Pembaruan item checklist: 27 item lama → 20 item (Excel Kartu Kamishibai)
+// RumahKita — Pembaruan item checklist: 27 item lama → 20 item (Excel Kartu Kamishibai)
 //
 // Aplikasi membaca item pemeriksaan dari tabel ChecklistItem di database,
 // jadi perubahan di kode (src/lib/data.ts) TIDAK otomatis mengubah database

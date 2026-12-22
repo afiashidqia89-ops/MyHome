@@ -1,5 +1,5 @@
 // ============================================================
-// MyHome — Ganti kata "barak" → "perumahan" pada data demo
+// RumahKita — Ganti kata "barak" → "perumahan" pada data demo
 // yang sudah ada di database (SQLite sandbox / Neon produksi).
 // Jalankan: bun scripts/ganti-barak-perumahan.ts
 // ============================================================
