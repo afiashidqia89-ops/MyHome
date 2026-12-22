@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { forbidden, getSessionUser, unauthorized } from "@/lib/auth";
+import { muatScope } from "@/lib/scope";
 import ExcelJS from "exceljs";
 import sharp from "sharp";
 import { hitungPapan, tingkatPemenuhan } from "@/lib/papan-inti";
@@ -123,21 +124,30 @@ export async function GET(req: Request) {
   if (me.role === "AUDITEE") return forbidden("Ekspor hanya untuk auditor & admin");
 
   const url = new URL(req.url);
-  const kebunId = me.role === "ADMIN" ? url.searchParams.get("kebunId") : me.kebunId;
+  const kebunId = url.searchParams.get("kebunId");
+  const scope = await muatScope(me);
+  const filterUnit = {
+    ...(scope.semua ? {} : { barakId: { in: [...scope.barakIds] } }),
+    ...(kebunId ? { barak: { afdeling: { kebunId } } } : {}),
+  };
   // Default: periode aktif (persis papan web). ?periode= untuk periode lain.
   const periode = url.searchParams.get("periode") || `${BULAN[new Date().getMonth()]} ${new Date().getFullYear()}`;
 
   const inspRows = await db.inspeksi.findMany({
-    where: { ...(kebunId ? { barak: { afdeling: { kebunId } } } : {}), periode },
+    where: { ...filterUnit, periode },
     include: { barak: { include: { afdeling: true } }, auditor: true, hasil: { include: { fotos: true } } },
     orderBy: [{ minggu: "asc" }, { kode: "asc" }],
   });
   const temuanRows = await db.temuan.findMany({
-    where: kebunId ? { barak: { afdeling: { kebunId } } } : undefined,
+    where: filterUnit,
     include: { barak: { include: { afdeling: true } }, tindakLanjut: true },
     orderBy: { kode: "asc" },
   });
-  const usersRows = await db.user.findMany({ include: { kebun: true }, orderBy: { nama: "asc" } });
+  const usersRows = await db.user.findMany({
+    where: scope.semua ? undefined : { OR: [{ id: me.id }, { kebunId: { in: [...scope.kebunIds] } }] },
+    include: { kebun: true },
+    orderBy: { nama: "asc" },
+  });
   const kartuRows = await db.kartu.findMany({ orderBy: { id: "asc" } });
   const itemRows = await db.checklistItem.findMany();
 

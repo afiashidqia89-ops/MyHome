@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { getSessionUser, unauthorized } from "@/lib/auth";
+import { muatScope } from "@/lib/scope";
 
 export const runtime = "nodejs";
 
@@ -11,20 +12,22 @@ export async function GET() {
   const me = await getSessionUser();
   if (!me) return unauthorized();
 
-  const kebunFilter = me.role === "ADMIN" ? undefined : { barak: { afdeling: { kebunId: me.kebunId ?? "__none__" } } };
+  const scope = await muatScope(me);
+  const dalamUnit = { barakId: { in: [...scope.barakIds] } };
+  const auditee = me.role === "AUDITEE";
 
   const [inspeksi, temuan, aksiLog] = await Promise.all([
     db.inspeksi.findMany({
-      where: kebunFilter,
+      where: scope.semua ? undefined : auditee ? { OR: [dalamUnit, { temuan: { some: { auditeeId: me.id } } }] } : dalamUnit,
       include: { barak: { include: { afdeling: true } }, auditor: true, hasil: true },
       orderBy: { kode: "asc" },
     }),
     db.temuan.findMany({
-      where: kebunFilter,
+      where: scope.semua ? undefined : auditee ? { OR: [dalamUnit, { auditeeId: me.id }] } : dalamUnit,
       include: { barak: { include: { afdeling: true } }, tindakLanjut: { include: { oleh: true } } },
       orderBy: { kode: "asc" },
     }),
-    db.aksiLog.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
+    db.aksiLog.findMany({ where: scope.semua ? undefined : { userId: me.id }, orderBy: { createdAt: "desc" }, take: 50 }),
   ]);
 
   const payload = {
