@@ -14,10 +14,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Rumah Kita — Sistem Pemeriksaan Kelayakan Perumahan & Fasilitas Karyawan",
+  title: "RumahKita — Sistem Pemeriksaan Kelayakan Perumahan & Fasilitas Karyawan",
   description:
     "Aplikasi produksi mobile (auditor & auditee) dan web dashboard untuk pemeriksaan Kelayakan Hunian & Fasilitas Emplasemen Perumahan. Stack: Next.js + PostgreSQL (Neon) + Vercel + Capacitor.",
-  keywords: ["Rumah Kita", "Kamishibai", "kelayakan hunian", "estate", "audit emplasemen"],
+  keywords: ["RumahKita", "Kamishibai", "kelayakan hunian", "estate", "audit emplasemen"],
   icons: {
     icon: [
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },

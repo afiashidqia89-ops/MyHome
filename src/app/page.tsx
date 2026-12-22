@@ -137,7 +137,7 @@ function WebLogin() {
           <div className="absolute left-6 top-6 flex items-center gap-3 rounded-2xl bg-black/35 px-4 py-3 text-white ring-1 ring-white/20 backdrop-blur-sm">
             <LogoMark size={44} />
             <div>
-              <p className="text-[18px] font-extrabold leading-tight">Rumah Kita</p>
+              <p className="text-[18px] font-extrabold leading-tight">RumahKita</p>
               <p className="text-[10.5px] text-gold">Portal Web — Kamishibai Emplasemen</p>
             </div>
           </div>
@@ -150,7 +150,7 @@ function WebLogin() {
           <div className="mb-6 flex items-center gap-3 lg:hidden">
             <LogoMark size={44} />
             <div>
-              <p className="text-[16px] font-extrabold text-slate-800">Rumah Kita</p>
+              <p className="text-[16px] font-extrabold text-slate-800">RumahKita</p>
               <p className="text-[10.5px] text-slate-500">Portal Web — Kamishibai Emplasemen</p>
             </div>
           </div>
@@ -343,7 +343,7 @@ function AppRoot() {
       <div className="flex min-h-[100dvh] items-center justify-center bg-forest-deep">
         <div className="animate-pulse text-center text-white">
           <LogoMark size={64} />
-          <p className="mt-3 text-[13px] font-bold">Rumah Kita — menghubungkan ke server...</p>
+          <p className="mt-3 text-[13px] font-bold">RumahKita — menghubungkan ke server...</p>
         </div>
       </div>
     );

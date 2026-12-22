@@ -2,10 +2,10 @@
 @import "tw-animate-css";
 
 @theme {
-  --color-forest: #15803D;
-  --color-forest-deep: #14532D;
-  --color-forest-mid: #16A34A;
-  --color-forest-soft: #E7F4EC;
+  --color-forest: #1F4A2E;
+  --color-forest-deep: #14261C;
+  --color-forest-mid: #2F6B43;
+  --color-forest-soft: #E4F0E6;
   --color-gold: #D9B23A;
   --color-gold-deep: #A8892B;
   --color-gold-soft: #FDF7E7;
@@ -167,3 +167,7 @@
   font-weight: 700;
   color: white;
 }
+
+/* RumahKita: ikon garis tipis yang seragam & sudut kartu lebih lembut */
+.lucide { stroke-width: 1.5; }
+.rounded-xl { border-radius: 1.125rem; }
