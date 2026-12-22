@@ -391,7 +391,7 @@ export function DaftarRiwayat() {
                 <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold", i.sync === "synced" ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500")}>{i.sync === "synced" ? "TER-SYNC" : "DRAFT"}</span>
               </div>
               <p className="mt-0.5 text-[12px] text-slate-500">{fmtTanggal(i.tanggal)} • {namaBarak(i.barakId)} • {namaAfdeling(i.afdelingId)}</p>
-              <p className="text-[11px] text-slate-400">Auditor: {auditor?.nama ?? "-"} ({i.picLabel}){tnd.length ? ` • ${tnd.length} temuan` : ""}</p>
+              <p className="text-[11px] text-slate-400">Auditor: {i.auditorNama ?? auditor?.nama ?? "-"} ({i.auditorJabatan || auditor?.jabatan || "-"}){tnd.length ? ` • ${tnd.length} temuan` : ""}</p>
               <div className="mt-1.5 flex gap-1.5">
                 {(master?.kartu ?? []).map((k) => {
                   // Kartu ikut kembali HIJAU bila semua temuan kartu ini sudah
