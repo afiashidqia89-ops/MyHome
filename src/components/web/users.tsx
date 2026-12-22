@@ -591,7 +591,6 @@ export function WebUsers() {
                 <TableHead className="text-[11px]">Role</TableHead>
                 <TableHead className="text-[11px]">Akses Menu</TableHead>
                 <TableHead className="text-[11px]">Jabatan</TableHead>
-                <TableHead className="text-[11px]">Binding Unit</TableHead>
                 <TableHead className="text-[11px]">Terdaftar</TableHead>
                 <TableHead className="text-[11px]">Status</TableHead>
                 <TableHead className="text-[11px]">Aksi</TableHead>
@@ -599,7 +598,7 @@ export function WebUsers() {
             </TableHeader>
             <TableBody>
               {isLoading && (
-                <TableRow><TableCell colSpan={9} className="py-6 text-center text-[12px] text-slate-400"><Loader2 className="mr-1 inline h-4 w-4 animate-spin" /> Memuat...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={8} className="py-6 text-center text-[12px] text-slate-400"><Loader2 className="mr-1 inline h-4 w-4 animate-spin" /> Memuat...</TableCell></TableRow>
               )}
               {users.map((u) => (
                 <TableRow key={u.id}>
@@ -610,9 +609,6 @@ export function WebUsers() {
                     {u.menuAkses ? `${u.menuAkses.split(",").filter(Boolean).length} menu dipilih` : "Semua (default peran)"}
                   </TableCell>
                   <TableCell className="whitespace-normal text-[11.5px] text-slate-600">{u.jabatan}</TableCell>
-                  <TableCell className="max-w-[240px] whitespace-normal text-[11px] text-slate-600">
-                    {u.bindings?.length ? u.bindings.join(" • ") : (u.kebunNama ?? "—")}
-                  </TableCell>
                   <TableCell className="text-[11.5px] text-slate-500">{fmtTanggal(u.createdAt)}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className={cn("text-[10px]", u.status === "ACTIVE" ? "border-green-200 bg-green-50 text-green-700" : u.status === "PENDING" ? "border-amber-200 bg-amber-50 text-amber-700" : "border-red-200 bg-red-50 text-red-600")}>
