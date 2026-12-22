@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useStore } from "@/lib/store";
-import { api } from "@/lib/api";
+import { api, unduhExport } from "@/lib/api";
 import { qk, useUsers } from "@/lib/queries";
 import { fmtTanggal } from "@/lib/utils-rl";
 import { StatCard } from "@/components/rl-bits";
@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { Building2, Check, ChevronDown, ChevronRight, Layers3, Loader2, ShieldCheck, Trash2, TreePalm, UserCheck, UserPlus, Warehouse, X } from "lucide-react";
+import { Building2, Check, ChevronDown, ChevronRight, Download, Layers3, Loader2, ShieldCheck, Trash2, TreePalm, UserCheck, Upload, UserPlus, Warehouse, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MENU_WEB } from "@/components/web/layout";
 import type { MasterData } from "@/lib/types";
@@ -284,6 +284,34 @@ export function WebUsers() {
   const [hapusTarget, setHapusTarget] = useState<{ id: string; nama: string; username: string } | null>(null);
   const [menghapus, setMenghapus] = useState(false);
 
+  // Unggah user massal dari template XLSX
+  const inputFile = useRef<HTMLInputElement>(null);
+  const [mengunggah, setMengunggah] = useState(false);
+
+  const unduhTemplate = async () => {
+    try {
+      await unduhExport("/api/users/template", "template-user-myhome.xlsx");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+
+  const unggah = async (file: File) => {
+    setMengunggah(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await api.upload<{ dibuat: { nama: string; username: string }[] }>("/api/users/import", fd);
+      qc.invalidateQueries({ queryKey: qk.users });
+      qc.invalidateQueries({ queryKey: qk.aktivitas });
+      toast.success(`${res.dibuat.length} user ditambahkan — nama pengguna tampil di Daftar Pengguna`, { duration: 15000 });
+    } catch (e) {
+      toast.error((e as Error).message, { duration: 30000 });
+    } finally {
+      setMengunggah(false);
+    }
+  };
+
   const totalPilihan = sel.e.size + sel.k.size + sel.a.size + sel.b.size;
   const totalEditPilihan = selEdit.e.size + selEdit.k.size + selEdit.a.size + selEdit.b.size;
 
@@ -469,6 +497,24 @@ export function WebUsers() {
             <h3 className="text-[13px] font-bold text-slate-800">Daftar Pengguna</h3>
             <p className="text-[11px] text-slate-500">Pendaftaran hanya oleh admin — tanpa email, kata sandi dibuat saat pendaftaran; user bisa diberi lebih dari satu estate/kebun/afdeling/perumahan (centang)</p>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" onClick={unduhTemplate} className="text-[12px] font-semibold text-forest">
+            <Download className="mr-1.5 h-4 w-4" /> Unduh Template
+          </Button>
+          <Button variant="outline" disabled={mengunggah} onClick={() => inputFile.current?.click()} className="text-[12px] font-semibold text-forest">
+            {mengunggah ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Upload className="mr-1.5 h-4 w-4" />} Upload User
+          </Button>
+          <input
+            ref={inputFile}
+            type="file"
+            accept=".xlsx,.xls"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = ""; // file yang sama bisa dipilih lagi
+              if (f) unggah(f);
+            }}
+          />
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button onClick={bukaDialogBaru} className="bg-forest text-[12px] font-semibold hover:bg-forest-deep"><UserPlus className="mr-1.5 h-4 w-4" /> Tambah User</Button>
@@ -533,6 +579,7 @@ export function WebUsers() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+          </div>
         </div>
 
         <div className="mt-3 overflow-x-auto">
