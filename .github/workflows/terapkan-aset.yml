@@ -1,6 +1,6 @@
 # ============================================================
-# MyHome — Terapkan aset brand (ikon, splash, sampul login) +
-# pelengkap rename RumahLayak -> MyHome.
+# RumahKita — Terapkan aset brand (ikon, splash, sampul login) +
+# pelengkap rename RumahLayak -> RumahKita.
 #
 # Script scripts/apk/gambar-aset.py MERENDER file biner (ikon/splash/
 # sampul) secara deterministik dari kode, sehingga repo tidak perlu
@@ -9,7 +9,7 @@
 # Dipicu: push ke main yang menyentuh script ini / workflow ini,
 # atau manual lewat tombol "Run workflow".
 # ============================================================
-name: Terapkan aset brand MyHome
+name: Terapkan aset brand RumahKita
 
 on:
   workflow_dispatch: {}
@@ -49,6 +49,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Tidak ada perubahan — lewati commit."
           else
-            git commit -m "MyHome: sampul login gambar perumahan, ikon & splash baru, rename lengkap"
+            git commit -m "RumahKita: sampul login gambar perumahan, ikon & splash baru, rename lengkap"
             git push
           fi
