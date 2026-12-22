@@ -102,7 +102,7 @@ export async function GET() {
   return new Response(buf as ArrayBuffer, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": 'attachment; filename="template-user-myhome.xlsx"',
+      "Content-Disposition": 'attachment; filename="template-user-rumahkita.xlsx"',
       "Cache-Control": "no-store",
     },
   });
