@@ -70,7 +70,7 @@ DATABASE_URL="postgresql://user:pass@ep-xxx.ap-southeast-1.aws.neon.tech/myhome?
 AUTH_SECRET="kunci-acak-min-32-karakter"   # openssl rand -hex 32`;
 
 const DEPLOY_STEPS: { judul: string; isi: string }[] = [
-  { judul: "1. GitHub", isi: "git init && git add -A && git commit -m \"Rumah Kita v1 produksi\" && git push ke repo baru. Aktifkan branch protection untuk main (opsional CI lint)." },
+  { judul: "1. GitHub", isi: "git init && git add -A && git commit -m \"RumahKita v1 produksi\" && git push ke repo baru. Aktifkan branch protection untuk main (opsional CI lint)." },
   { judul: "2. Neon", isi: "Buat project Neon (free tier cukup). Salin connection string pooled (postgres://...neon.tech/myhome?sslmode=require). Jalankan bunx prisma db push + bun run db:seed untuk master data awal." },
   { judul: "3. Vercel", isi: "Import repo GitHub di Vercel. Set Environment Variables: DATABASE_URL (Neon pooled) + AUTH_SECRET. Deploy — semua API route berjalan di Vercel Functions (runtime nodejs)." },
   { judul: "4. Capacitor (APK)", isi: "bunx cap add android; pointing ke https://<domain-vercel>. Preflight: konfigurasi CORS tetap same-origin (web) dan absolute URL API untuk APK. Build AAB via Android Studio." },

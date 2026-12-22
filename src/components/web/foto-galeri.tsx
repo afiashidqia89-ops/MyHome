@@ -1,6 +1,6 @@
 "use client";
 // ============================================================
-// MyHome — Galeri foto pemeriksaan (portal web)
+// RumahKita — Galeri foto pemeriksaan (portal web)
 // Dipakai di menu DETAIL PEMERIKSAAN dan REKAP REPORT agar foto
 // setiap transaksi pemeriksaan bisa dilihat & diperbesar.
 // ============================================================

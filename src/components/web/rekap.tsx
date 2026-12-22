@@ -1,6 +1,6 @@
 "use client";
 // ============================================================
-// MyHome — Papan Rekap Kamishibai (portal web)
+// RumahKita — Papan Rekap Kamishibai (portal web)
 // Fitur:
 //  • Paginasi maksimal 10 baris per lembar + tombol lembaran lanjut
 //  • ADMIN: hapus pemeriksaan — centang beberapa baris sekaligus

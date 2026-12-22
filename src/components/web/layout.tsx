@@ -49,83 +49,46 @@ export function WebLayout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-100">
-      {/* Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-forest-deep md:flex">
-        <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-4">
-          <LogoMark size={36} />
-          <div>
-            <p className="text-[14px] font-extrabold text-white">Rumah Kita</p>
+    <div className="flex min-h-screen min-w-0 flex-col bg-[#F5F7F4]">
+      <div className="relative bg-forest-deep bg-cover bg-center text-white" style={{ backgroundImage: "url(/login-cover.jpg)" }}>
+        <div className="absolute inset-0 bg-gradient-to-r from-forest-deep/95 via-forest-deep/80 to-forest-deep/45" />
+        <header className="relative flex flex-wrap items-center gap-3 px-4 py-4 md:px-10">
+          <div className="flex items-center gap-2.5">
+            <LogoMark size={34} />
+            <p className="text-[17px] font-bold">RumahKita</p>
           </div>
-        </div>
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-          {menu.map((m) => (
-            <button
-              key={m.id}
-              onClick={() => setWebPage(m.id)}
-              className={cn(
-                "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition",
-                webPage === m.id ? "bg-white/15 text-white ring-1 ring-gold/50" : "text-white/70 hover:bg-white/10 hover:text-white",
-              )}
-            >
-              <span className={cn(webPage === m.id ? "text-gold" : "")}>{m.icon}</span>
-              <span>
-                <span className="block text-[12.5px] font-semibold">{m.label}</span>
-                <span className="block text-[9.5px] opacity-60">{m.desc}</span>
-              </span>
-            </button>
-          ))}
-        </nav>
-        <div className="border-t border-white/10 p-3">
-          <div className="flex items-center gap-2 px-1">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-[11px] font-bold text-white">{session?.nama.split(" ").map((w) => w[0]).join("")}</span>
-            <div className="min-w-0">
-              <p className="truncate text-[11px] font-semibold text-white">{session?.nama}</p>
-              <p className="truncate text-[9px] text-white/60">{session?.role} • {session?.jabatan}</p>
+          <div className="ml-auto flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-[12px] font-semibold">{session?.nama}</p>
+              <p className="text-[10px] text-white/70">{session?.role} • {session?.jabatan}</p>
             </div>
-          </div>
-          <button
-            onClick={keluar}
-            className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-[11px] font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
-          >
-            <LogOut className="h-3.5 w-3.5" /> Keluar dari Portal
-          </button>
-        </div>
-      </aside>
-
-      {/* Main — min-w-0 WAJIB: tanpa ini tabel lebar (whitespace-nowrap) membuat
-          seluruh kolom melar melewati viewport sehingga semua kartu/kolom tampak
-          terpotong di kanan (laporan "UI berantakan"). Tabel lebar kini di-scroll
-          di dalam kartunya sendiri, bukan melar halaman. */}
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col md:ml-64">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b bg-white px-4 py-3 shadow-sm md:px-6">
-          <div className="md:hidden">
-            <LogoMark size={30} />
-          </div>
-          <div>
-            <h1 className="text-[15px] font-bold text-slate-800">{aktif?.label}</h1>
-            <p className="hidden text-[11px] text-slate-500 sm:block">{auditee && aktif?.descAuditee ? aktif.descAuditee : aktif?.desc} — Periode {master?.periodeAktif ?? ""}</p>
-          </div>
-        </header>
-
-        {/* Nav mobile */}
-        <nav className="flex gap-1 overflow-x-auto border-b bg-white px-3 py-2 md:hidden thin-scroll">
-          {menu.map((m) => (
-            <button
-              key={m.id}
-              onClick={() => setWebPage(m.id)}
-              className={cn("shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold", webPage === m.id ? "bg-forest text-white" : "bg-slate-100 text-slate-600")}
-            >
-              {m.label}
+            <button onClick={keluar} aria-label="Keluar dari Portal" title="Keluar dari Portal" className="rounded-full border border-white/30 p-2.5 transition hover:bg-white/15">
+              <LogOut className="h-4 w-4" />
             </button>
-          ))}
-        </nav>
-
-        <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
-        <footer className="mt-auto border-t bg-white px-6 py-3 text-center text-[10px] text-slate-400">
-          Rumah Kita — Sistem pemeriksaan kelayakan perumahan & fasilitas karyawan • Stack: Next.js + PostgreSQL (Neon) + Vercel + Capacitor
-        </footer>
+          </div>
+          <nav className="flex w-full gap-1 overflow-x-auto pb-1 thin-scroll">
+            {menu.map((m) => (
+              <button
+                key={m.id}
+                onClick={() => setWebPage(m.id)}
+                className={cn("flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[12px] font-semibold transition", webPage === m.id ? "bg-white text-forest-deep" : "text-white/85 hover:bg-white/15")}
+              >
+                {m.icon}
+                {m.label}
+              </button>
+            ))}
+          </nav>
+        </header>
+        <div className="relative px-4 pb-10 pt-4 md:px-10">
+          <h1 className="text-[28px] font-medium tracking-tight md:text-[34px]">{aktif?.label}</h1>
+          <p className="mt-1 text-[12px] text-white/80">{auditee && aktif?.descAuditee ? aktif.descAuditee : aktif?.desc} — Periode {master?.periodeAktif ?? ""}</p>
+        </div>
       </div>
+
+        <main className="min-w-0 flex-1 p-4 md:px-10 md:py-6">{children}</main>
+        <footer className="mt-auto border-t bg-white px-6 py-3 text-center text-[10px] text-slate-400">
+          RumahKita — Sistem pemeriksaan kelayakan perumahan & fasilitas karyawan • Stack: Next.js + PostgreSQL (Neon) + Vercel + Capacitor
+        </footer>
     </div>
   );
 }

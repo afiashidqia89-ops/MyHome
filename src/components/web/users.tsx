@@ -290,7 +290,7 @@ export function WebUsers() {
 
   const unduhTemplate = async () => {
     try {
-      await unduhExport("/api/users/template", "template-user-myhome.xlsx");
+      await unduhExport("/api/users/template", "template-user-rumahkita.xlsx");
     } catch (e) {
       toast.error((e as Error).message);
     }
