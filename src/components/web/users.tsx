@@ -312,6 +312,54 @@ export function WebUsers() {
     }
   };
 
+  // Filter nama, halaman (10 baris) & hapus banyak
+  const PER_HALAMAN = 10;
+  const [cari, setCari] = useState("");
+  const [halaman, setHalaman] = useState(1);
+  const [dipilih, setDipilih] = useState<Set<string>>(new Set());
+  const [konfirmasiBanyak, setKonfirmasiBanyak] = useState(false);
+  const [menghapusBanyak, setMenghapusBanyak] = useState(false);
+
+  const q = cari.trim().toLowerCase();
+  const tersaring = users.filter((u) => !q || u.nama.toLowerCase().includes(q) || u.username.toLowerCase().includes(q));
+  const jumlahHalaman = Math.max(1, Math.ceil(tersaring.length / PER_HALAMAN));
+  const halamanAktif = Math.min(halaman, jumlahHalaman); // tetap valid setelah data berkurang
+  const awal = (halamanAktif - 1) * PER_HALAMAN;
+  const tampil = tersaring.slice(awal, awal + PER_HALAMAN);
+  // ADMIN tidak bisa dihapus dari tabel; yang dihapus hanya pilihan yang lolos filter
+  const bisaDipilih = tersaring.filter((u) => u.role !== "ADMIN");
+  const terpilih = bisaDipilih.filter((u) => dipilih.has(u.id));
+  const semuaTerpilih = bisaDipilih.length > 0 && terpilih.length === bisaDipilih.length;
+
+  const pilihSemua = () => setDipilih(semuaTerpilih ? new Set() : new Set(bisaDipilih.map((u) => u.id)));
+  const pilihSatu = (id: string) => {
+    const s = new Set(dipilih);
+    if (s.has(id)) s.delete(id);
+    else s.add(id);
+    setDipilih(s);
+  };
+
+  const hapusBanyak = async () => {
+    setMenghapusBanyak(true);
+    const gagal: string[] = [];
+    // Satu per satu: server menolak akun yang masih punya data pemeriksaan/temuan
+    for (const u of terpilih) {
+      try {
+        await api.del(`/api/users/${u.id}`);
+      } catch (e) {
+        gagal.push((e as Error).message);
+      }
+    }
+    qc.invalidateQueries({ queryKey: qk.users });
+    qc.invalidateQueries({ queryKey: qk.aktivitas });
+    const berhasil = terpilih.length - gagal.length;
+    if (berhasil) toast.success(`${berhasil} akun dihapus permanen`);
+    if (gagal.length) toast.error(`${gagal.length} akun tidak dihapus. ${gagal.slice(0, 3).join(" | ")}`, { duration: 30000 });
+    setDipilih(new Set());
+    setKonfirmasiBanyak(false);
+    setMenghapusBanyak(false);
+  };
+
   const totalPilihan = sel.e.size + sel.k.size + sel.a.size + sel.b.size;
   const totalEditPilihan = selEdit.e.size + selEdit.k.size + selEdit.a.size + selEdit.b.size;
 
@@ -582,10 +630,31 @@ export function WebUsers() {
           </div>
         </div>
 
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Input
+            value={cari}
+            onChange={(e) => { setCari(e.target.value); setHalaman(1); setDipilih(new Set()); }}
+            placeholder="Cari nama atau nama pengguna..."
+            className="h-9 w-full text-[12px] sm:w-72"
+          />
+          {terpilih.length > 0 && (
+            <Button variant="outline" onClick={() => setKonfirmasiBanyak(true)} className="h-9 border-red-200 text-[12px] text-red-600 hover:bg-red-50">
+              <Trash2 className="mr-1.5 h-4 w-4" /> Hapus Terpilih ({terpilih.length})
+            </Button>
+          )}
+        </div>
+
         <div className="mt-3 overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="bg-slate-50">
+                <TableHead className="w-8">
+                  <Checkbox
+                    aria-label="Pilih semua user"
+                    checked={semuaTerpilih ? true : terpilih.length ? "indeterminate" : false}
+                    onCheckedChange={pilihSemua}
+                  />
+                </TableHead>
                 <TableHead className="text-[11px]">Nama</TableHead>
                 <TableHead className="text-[11px]">Nama Pengguna</TableHead>
                 <TableHead className="text-[11px]">Role</TableHead>
@@ -598,10 +667,18 @@ export function WebUsers() {
             </TableHeader>
             <TableBody>
               {isLoading && (
-                <TableRow><TableCell colSpan={8} className="py-6 text-center text-[12px] text-slate-400"><Loader2 className="mr-1 inline h-4 w-4 animate-spin" /> Memuat...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="py-6 text-center text-[12px] text-slate-400"><Loader2 className="mr-1 inline h-4 w-4 animate-spin" /> Memuat...</TableCell></TableRow>
               )}
-              {users.map((u) => (
+              {!isLoading && !tersaring.length && (
+                <TableRow><TableCell colSpan={9} className="py-6 text-center text-[12px] text-slate-400">Tidak ada user yang cocok</TableCell></TableRow>
+              )}
+              {tampil.map((u) => (
                 <TableRow key={u.id}>
+                  <TableCell>
+                    {u.role !== "ADMIN" && (
+                      <Checkbox aria-label={`Pilih ${u.nama}`} checked={dipilih.has(u.id)} onCheckedChange={() => pilihSatu(u.id)} />
+                    )}
+                  </TableCell>
                   <TableCell className="text-[12px] font-semibold text-slate-700">{u.nama}</TableCell>
                   <TableCell className="font-mono text-[11.5px] text-slate-500">@{u.username}</TableCell>
                   <TableCell><span className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold", ROLE_STYLE[u.role])}>{u.role}</span></TableCell>
@@ -642,10 +719,47 @@ export function WebUsers() {
             </TableBody>
           </Table>
         </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span>
+            {tersaring.length ? `${awal + 1}–${awal + tampil.length} dari ${tersaring.length} user` : "0 user"}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" className="h-8 text-[11px]" disabled={halamanAktif <= 1} onClick={() => setHalaman(halamanAktif - 1)}>
+              Sebelumnya
+            </Button>
+            <span>Halaman {halamanAktif} / {jumlahHalaman}</span>
+            <Button size="sm" variant="outline" className="h-8 text-[11px]" disabled={halamanAktif >= jumlahHalaman} onClick={() => setHalaman(halamanAktif + 1)}>
+              Selanjutnya
+            </Button>
+          </div>
+        </div>
         <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
           Tombol <b>Ubah</b> mengubah data akun (nama, jabatan, role, binding unit, kata sandi, akses menu web). Tombol <b>Hapus</b> menghapus akun secara permanen (hanya akun tanpa data pemeriksaan/temuan). Akun yang masih terkait data sebaiknya nonaktifkan lewat status DITOLAK agar riwayat papan &amp; audit trail tetap utuh.
         </p>
       </div>
+
+      {/* Konfirmasi HAPUS banyak user */}
+      <AlertDialog open={konfirmasiBanyak} onOpenChange={(v) => !menghapusBanyak && setKonfirmasiBanyak(v)}>
+        <AlertDialogContent className="rounded-xl sm:max-w-[430px]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-[15px]">Hapus {terpilih.length} akun?</AlertDialogTitle>
+            <AlertDialogDescription className="text-[12px]">
+              Akun terpilih beserta binding unitnya dihapus permanen dan tidak dapat dibatalkan. Akun yang masih terkait data pemeriksaan/temuan tidak akan dihapus.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={menghapusBanyak} className="h-9 text-[12px]">Batal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); hapusBanyak(); }}
+              disabled={menghapusBanyak}
+              className="h-9 bg-red-600 text-[12px] hover:bg-red-700"
+            >
+              {menghapusBanyak ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Trash2 className="mr-1 h-3.5 w-3.5" />}
+              {menghapusBanyak ? "Menghapus..." : "Ya, Hapus Permanen"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Dialog konfirmasi HAPUS user permanen */}
       <AlertDialog open={!!hapusTarget} onOpenChange={(v) => !v && setHapusTarget(null)}>
