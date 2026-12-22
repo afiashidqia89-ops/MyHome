@@ -203,7 +203,7 @@ export async function GET(req: Request) {
   for (const i of inspRows) jumlahFoto.set(i.id, i.hasil.reduce((n, h) => n + h.fotos.length, 0));
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Rumah Kita";
+  wb.creator = "RumahKita";
   wb.created = new Date();
 
   // ================= Sheet 1 — Papan Kamishibai (persis tabel web) =================
