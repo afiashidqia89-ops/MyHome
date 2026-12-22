@@ -65,13 +65,17 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   const kebunId = url.searchParams.get("kebunId");
-  // ?semua=1 = unduhan offline HP: seluruh transaksi (disaring saat ditampilkan)
+  // ?semua=1 = unduhan offline HP: batas baris lebih besar, TETAP dibatasi unit akun
   const semua = url.searchParams.get("semua") === "1";
   const ringan = url.searchParams.get("ringan") === "1"; // tanpa isi foto
   const scope = await muatScope(me);
-  const where: Prisma.InspeksiWhereInput = semua ? {} : scope.semua
+  const dalamUnit: Prisma.InspeksiWhereInput = { barak: { id: { in: [...scope.barakIds] } } };
+  const where: Prisma.InspeksiWhereInput = scope.semua
     ? kebunId ? { barak: { afdeling: { kebunId } } } : {}
-    : { barak: { id: { in: [...scope.barakIds] } } };
+    : me.role === "AUDITEE"
+      // AUDITEE juga menerima pemeriksaan yang temuannya ditugaskan kepadanya
+      ? { OR: [dalamUnit, { temuan: { some: { auditeeId: me.id } } }] }
+      : dalamUnit;
 
   const rows = await db.inspeksi.findMany({
     where,
