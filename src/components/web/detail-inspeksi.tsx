@@ -295,7 +295,7 @@ function PanelDetail({ insp, findings, admin, onHapus, menghapus }: { insp: Insp
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[11.5px] text-slate-600">
           <span><b className="text-slate-800">{insp.kode}</b> • W{insp.minggu} • {fmtTanggal(insp.tanggal)}</span>
           <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-forest" /> {namaAfdeling(insp.afdelingId)} — {namaBarak(insp.barakId)}</span>
-          <span>Auditor: <b>{master?.users.find((u) => u.id === insp.auditorId)?.nama ?? "-"}</b> • PIC: {insp.picLabel}</span>
+          <span>Auditor: <b>{insp.auditorNama ?? master?.users.find((u) => u.id === insp.auditorId)?.nama ?? "-"}</b> • Jabatan: {insp.auditorJabatan || master?.users.find((u) => u.id === insp.auditorId)?.jabatan || "-"}</span>
           <span className="ml-auto font-bold text-slate-500">Sync: {insp.sync.toUpperCase()}</span>
           {admin && (
             <AlertDialog>

@@ -51,7 +51,7 @@ export function PetaKlien({ filterAfdeling, kebunAktif }: { filterAfdeling: stri
               <p className="mt-1 font-mono text-[10px] text-slate-400">{b.koordinat.lat.toFixed(5)}, {b.koordinat.lng.toFixed(5)}</p>
               {b.last ? (
                 <div className="mt-1.5 border-t pt-1.5">
-                  <p className="text-[11px] text-slate-700"><b>Audit terakhir:</b> {b.last.kode} ({fmtTanggal(b.last.tanggal)}, PIC {b.last.picLabel})</p>
+                  <p className="text-[11px] text-slate-700"><b>Audit terakhir:</b> {b.last.kode} ({fmtTanggal(b.last.tanggal)}, {b.last.auditorJabatan || "-"})</p>
                   <p className="text-[11px] text-slate-700">
                     Status: <b style={{ color: b.status === "M" ? "#D93025" : "#1F7A41" }}>{b.status === "M" ? "MERAH — ada temuan" : "HIJAU — layak"}</b>
                   </p>
