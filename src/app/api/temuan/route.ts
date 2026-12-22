@@ -55,13 +55,11 @@ export async function GET(req: Request) {
   // pemeriksaan yang dibuat SEBELUM fitur "item merah otomatis jadi temuan"
   // tidak pernah muncul di daftar follow up auditee.
   await isiTemuanMerahTerlewat(scope);
-  // ?semua=1 = unduhan offline HP: seluruh temuan (disaring saat ditampilkan)
+  // ?semua=1 = unduhan offline HP: batas baris lebih besar, TETAP dibatasi unit akun
   const semua = url.searchParams.get("semua") === "1";
   const ringan = url.searchParams.get("ringan") === "1";
   const where: Prisma.TemuanWhereInput = {};
-  if (semua) {
-    // tanpa batasan unit
-  } else if (me.role === "AUDITEE") {
+  if (me.role === "AUDITEE") {
     // AUDITEE: temuan yang ditugaskan kepadanya ATAU temuan pada unit tempat
     // dia terdaftar (binding estate/kebun/afdeling/perumahan) — "auditee terkait"
     // selalu bisa melihat & menindaklanjuti temuan di unitnya, walau PIC belum
