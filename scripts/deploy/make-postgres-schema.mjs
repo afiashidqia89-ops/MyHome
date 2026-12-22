@@ -1,5 +1,5 @@
 // ============================================================
-// MyHome — Generator skema PostgreSQL (Neon) untuk Vercel
+// RumahKita — Generator skema PostgreSQL (Neon) untuk Vercel
 // Dipanggil otomatis oleh buildCommand di vercel.json dan oleh
 // scripts/deploy/neon-sync.sh. Satu-satunya perbedaan dengan
 // prisma/schema.prisma adalah baris provider — semua model bebas
