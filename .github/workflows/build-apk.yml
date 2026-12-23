@@ -111,11 +111,37 @@ jobs:
         # versionName = mayor.minor dari package.json + nomor build.
         run: node scripts/apk/apply-version.mjs
 
+      - name: Simpan cache Gradle (kurangi unduhan berulang)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Pakai mirror Maven Central (hindari error 429)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'GRADLE'
+          def mirror = "https://maven-central.storage-download.googleapis.com/maven2/"
+          allprojects {
+            buildscript { repositories { maven { url = mirror } } }
+            repositories { maven { url = mirror } }
+          }
+          GRADLE
+
       - name: Bangun APK debug
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          # Ulangi sampai 3x bila server unduhan sedang menolak/putus
+          for i in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon && exit 0
+            [ "$i" = 3 ] && exit 1
+            echo "::warning::Build gagal (percobaan $i) — coba lagi dalam 60 detik"
+            sleep 60
+          done
 
       - name: Beri nama APK sesuai versi
         env:
