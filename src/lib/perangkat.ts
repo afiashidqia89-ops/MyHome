@@ -74,15 +74,15 @@ async function pastikanIzinLokasi(): Promise<void> {
   }
 }
 
-const TARGET_AKURASI_M = 8; // sebagus ini → langsung dikunci
+const TARGET_AKURASI_M = 5; // sebagus ini → langsung dikunci
 const CUKUP_AKURASI_M = 10; // setelah 15 dtk, sebagus ini sudah diterima
-const MIN_PANTAU_MS = 4_000; // beri waktu GPS "memanas" sebelum mengunci
+const MIN_PANTAU_MS = 8_000; // beri waktu GPS "memanas" sebelum mengunci
 
 /** Ambil koordinat GPS ASLI: pantau beberapa bacaan, pakai yang akurasinya terbaik.
  *  Berhenti saat akurasi sudah baik atau batas waktu habis (hasil terbaik dipakai).
  *  Gagal tanpa satu bacaan pun → lempar error (tidak ada koordinat palsu). */
 export async function lokasiSaatIni(
-  batasWaktuMs = 40_000,
+  batasWaktuMs = 30_000,
   onProgres?: (akurasi: number) => void,
 ): Promise<Lokasi> {
   await pastikanIzinLokasi(); // dialog izin muncul di sini bila belum diizinkan
@@ -96,6 +96,17 @@ export async function lokasiSaatIni(
   return new Promise<Lokasi>((resolve, reject) => {
     const mulai = Date.now();
     let terbaik: Lokasi | null = null;
+    const bacaan: Lokasi[] = [];
+    /** Rata-rata berbobot bacaan yang mendekati terbaik → titik lebih stabil. */
+    const gabung = (b: Lokasi): Lokasi => {
+      let w = 0, lat = 0, lng = 0;
+      for (const x of bacaan) {
+        if (x.acc > b.acc * 1.5) continue;
+        const bobot = 1 / Math.max(x.acc, 1) ** 2;
+        w += bobot; lat += x.lat * bobot; lng += x.lng * bobot;
+      }
+      return w ? { lat: lat / w, lng: lng / w, acc: b.acc } : b;
+    };
     let idPantau: string | null = null;
     let selesai = false;
     let galatTerakhir: unknown = new Error("timeout");
@@ -109,27 +120,30 @@ export async function lokasiSaatIni(
       clearTimeout(batas);
       clearInterval(periksa);
       hentikan();
-      if (terbaik) resolve(terbaik);
+      if (terbaik) resolve(gabung(terbaik));
       else reject(pesanErrorLokasi(galatTerakhir));
     };
     const nilai = () => {
       if (!terbaik) return;
       const lama = Date.now() - mulai;
       if (lama < MIN_PANTAU_MS) return;
-      if (terbaik.acc <= TARGET_AKURASI_M || (lama >= 15_000 && terbaik.acc <= CUKUP_AKURASI_M)) tutup();
+      if (terbaik.acc <= TARGET_AKURASI_M || (lama >= 20_000 && terbaik.acc <= CUKUP_AKURASI_M)) tutup();
     };
     const batas = setTimeout(tutup, batasWaktuMs);
     const periksa = setInterval(nilai, 1_000);
 
     Geolocation.watchPosition(
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
+      // interval: tanpa ini Android hanya mengirim bacaan tiap `timeout` (10 dtk)
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0, interval: 1_000, minimumUpdateInterval: 500 },
       (pos, err) => {
         if (selesai) return;
         if (err || !pos) {
           if (err) galatTerakhir = err;
           return;
         }
+        if (pos.timestamp && pos.timestamp < mulai - 5_000) return; // posisi lama dari cache
         const acc = pos.coords.accuracy ?? 999;
+        bacaan.push({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc });
         if (!terbaik || acc < terbaik.acc) {
           terbaik = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc };
         }
