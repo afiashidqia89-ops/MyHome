@@ -204,7 +204,14 @@ export function PengaturanPerangkat({ onTutup }: { onTutup: () => void }) {
     setServerUrl(url);
     setUji("jalan");
     try {
-      const h = await api.get<{ status: string; database: string; waktu: string }>("/api/health");
+      // 401 = server TERCAPAI, hanya meminta login untuk cek status → bukan kegagalan
+      // koneksi; lanjutkan mengunduh data master (endpoint publik).
+      const h = await api
+        .get<{ status: string; database: string; waktu: string }>("/api/health")
+        .catch((e: { status?: number }) => {
+          if (e.status === 401) return { database: "server terjangkau" };
+          throw e;
+        });
       // ---- OTOMATIS UNDUH DATA MASTER + AKUN (permintaan: "saat pertama set IP
       //      aplikasi langsung membawa data master & user, lalu bisa dipakai offline") ----
       // Koneksi berhasil → data langsung di-bundel ke perangkat TANPA perlu menekan
