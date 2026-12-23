@@ -1,4 +1,5 @@
 "use client";
+import { hapusDraf, useDraf } from "@/lib/draf";
 import { useEffect, useRef, useState } from "react";
 import { useStore, namaAfdeling, namaBarak } from "@/lib/store";
 import { api } from "@/lib/api";
@@ -332,7 +333,7 @@ export function InspectScreen() {
       <ScreenHeader
         title="Pemeriksaan Baru"
         sub={`${namaBarakSingkat(namaBarak(barak.id), afdNama)} • ${master.kebuns.find((k) => k.id === master.afdelings.find((a) => a.id === barak.afdelingId)?.kebunId)?.nama ?? "-"} / ${afdNama}`}
-        onBack={() => { discardDraft(); setMobileScreen("peta"); }}
+        onBack={() => { setMobileScreen("inspect-new"); toast.info("Isian disimpan sebagai draf — pilih rumah yang sama untuk melanjutkan"); }}
         right={<span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold">DRAFT</span>}
       />
       <div className="flex-1 overflow-y-auto thin-scroll p-3">
@@ -454,15 +455,21 @@ export function InspectScreen() {
 }
 
 // ============ DETAIL ITEM ============
+const FORM_TEMUAN_KOSONG = { level: null as 1 | 2 | 3 | 4 | null, ubah: false, uraian: "", mitigasi: "", noWO: "" };
+
 export function InspectItemScreen() {
   const store = useStore();
   const { session, master, draft, activeItemId, setMobileScreen, setActiveItem, setActiveFinding, setDraftStatus, setDraftNote, addDraftFoto, removeDraftFoto, addDraftTemuan } = store;
   // Level TIDAK punya nilai bawaan: semua tombol level mati sampai auditor memilih sendiri.
-  const [level, setLevel] = useState<1 | 2 | 3 | 4 | null>(null);
-  const [ubah, setUbah] = useState(false); // true = mengubah temuan yang sudah dicatat
-  const [uraian, setUraian] = useState("");
-  const [mitigasi, setMitigasi] = useState("");
-  const [noWO, setNoWO] = useState("");
+  // Isian temuan disimpan sebagai draf agar tidak hilang saat tombol kembali tertekan
+  const kunciForm = `${session?.id}:t:${draft.barakId}:${activeItemId}`;
+  const [form, ubahForm] = useDraf(kunciForm, FORM_TEMUAN_KOSONG);
+  const { level, ubah, uraian, mitigasi, noWO } = form; // ubah = sedang mengubah temuan tercatat
+  const setLevel = (v: 1 | 2 | 3 | 4 | null) => ubahForm({ level: v });
+  const setUbah = (v: boolean) => ubahForm({ ubah: v });
+  const setUraian = (v: string) => ubahForm({ uraian: v });
+  const setMitigasi = (v: string) => ubahForm({ mitigasi: v });
+  const setNoWO = (v: string) => ubahForm({ noWO: v });
   // Kamera bawaan aplikasi: overlay getUserMedia — judul/sub dipakai untuk watermark foto
   const [kamera, setKamera] = useState<{ judul: string; sub: string } | null>(null);
 
@@ -530,7 +537,7 @@ export function InspectItemScreen() {
       noWO: noWO.trim() || undefined,
     };
     addDraftTemuan(t);
-    setUbah(false);
+    hapusDraf(kunciForm);
     toast.success(`Level ${level} dipilih — ${lvl.jalur}, final approval: ${lvl.final}.`);
     setMobileScreen("inspect");
   };

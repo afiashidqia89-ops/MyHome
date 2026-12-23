@@ -103,14 +103,14 @@ export function BottomNav() {
                 aria-label={n.label}
                 className={cn(
                   "flex w-full flex-col items-center gap-1 rounded-xl py-1 text-[11px] font-semibold transition-colors",
-                  aktif ? "text-white" : "text-slate-400 hover:text-slate-600",
+                  aktif ? "text-forest-deep font-bold" : "text-slate-500 hover:text-slate-700",
                 )}
               >
                 <span
                   className={cn(
-                    "rounded-xl px-4 py-1 transition-all",
+                    "flex h-8 w-14 items-center justify-center rounded-full transition-all [&>svg]:h-[22px] [&>svg]:w-[22px]",
                     aktif
-                      ? "bg-gradient-to-b from-forest to-forest-mid text-white shadow-md shadow-forest/30"
+                      ? "bg-forest-soft text-forest [&>svg]:stroke-[2]"
                       : "bg-transparent",
                   )}
                 >

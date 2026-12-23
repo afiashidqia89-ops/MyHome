@@ -1,4 +1,5 @@
 "use client";
+import { hapusDraf, useDraf } from "@/lib/draf";
 import { useState } from "react";
 import { useStore, namaAfdeling, namaBarak } from "@/lib/store";
 import { api } from "@/lib/api";
@@ -90,17 +91,28 @@ export function FindingsScreen({ tabAwal = "temuan" }: { tabAwal?: "temuan" | "r
 }
 
 // ============ DETAIL TEMUAN ============
+const FORM_TL_KOSONG = {
+  uraian: "",
+  foto: undefined as { dataUrl: string; lat: number; lng: number } | undefined,
+  tag: null as { temuanId: string; lat: number; lng: number; acc: number } | null,
+  sudah: false,
+};
+
 export function FindingDetailScreen() {
   const store = useStore();
   const { session, master, activeFindingId, setMobileScreen, setActiveFinding } = store;
   const { data: findings = [] } = useTemuan(true);
   const qc = useQueryClient();
   const refresh = useRefresh();
-  const [uraian, setUraian] = useState("");
-  const [foto, setFoto] = useState<{ dataUrl: string; lat: number; lng: number } | undefined>(undefined);
+  // Isian follow up = draf per temuan (tetap ada bila tombol kembali tertekan)
+  const kunciForm = `${session?.id}:f:${activeFindingId}`;
+  const [form, ubahForm] = useDraf(kunciForm, FORM_TL_KOSONG);
+  const { uraian, foto, tag, sudah } = form;
+  const setUraian = (v: string) => ubahForm({ uraian: v });
+  const setFoto = (v: typeof FORM_TL_KOSONG.foto) => ubahForm({ foto: v });
+  const setTag = (v: typeof FORM_TL_KOSONG.tag) => ubahForm({ tag: v });
   const [mengirim, setMengirim] = useState(false);
   // Tag lokasi WAJIB sebelum foto bukti — terikat pada temuan yang sedang dibuka
-  const [tag, setTag] = useState<{ temuanId: string; lat: number; lng: number; acc: number } | null>(null);
   const [menandai, setMenandai] = useState(false);
   // Kamera bawaan aplikasi (overlay getUserMedia): label watermark + koordinat lampiran
   const [kamera, setKamera] = useState<{ judul: string; sub: string; lat: number; lng: number } | null>(null);
@@ -161,20 +173,17 @@ export function FindingDetailScreen() {
     toast.success("Foto bukti terlampir");
   };
 
-  const tandaiProgres = async () => {
-    try {
-      await api.patch(`/api/temuan/${f.id}`, { status: "IN_PROGRESS" });
-      qc.invalidateQueries({ queryKey: qk.temuan });
-      refresh();
-      toast.info("Temuan ditandai sedang dikerjakan (tersimpan di server)");
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  };
-
   const kirim = async () => {
-    if (!uraian.trim()) {
-      toast.error("Uraian tindak lanjut wajib diisi");
+    if (!sudah) {
+      toast.error('Tekan tombol "Sudah Dikerjakan" dulu');
+      return;
+    }
+    if (!lokasiTag) {
+      toast.error("Tag lokasi wajib dilakukan");
+      return;
+    }
+    if (!foto) {
+      toast.error("Foto bukti perbaikan wajib diambil");
       return;
     }
     setMengirim(true);
@@ -182,13 +191,11 @@ export function FindingDetailScreen() {
       // OFFLINE-FIRST: bukti follow up TIDAK langsung ke server — masuk antrean
       // perangkat dan terkirim saat "Sinkron Sekarang" (menu Data) atau otomatis
       // begitu online (login / buka aplikasi / koneksi kembali).
-      const hasil = await api.post<{ offline?: boolean }>(`/api/temuan/${f.id}/tindak-lanjut`, { uraian: uraian.trim(), foto });
+      const hasil = await api.post<{ offline?: boolean }>(`/api/temuan/${f.id}/tindak-lanjut`, { uraian: uraian.trim() || "Sudah dikerjakan", foto });
       qc.invalidateQueries({ queryKey: qk.temuan });
       qc.invalidateQueries({ queryKey: qk.aktivitas });
       refresh();
-      setUraian("");
-      setFoto(undefined);
-      setTag(null);
+      hapusDraf(kunciForm);
       if (hasil?.offline) {
         toast.info("Bukti perbaikan tersimpan di perangkat — terkirim ke server saat Sinkron (menu Data) atau otomatis begitu online", { duration: 7000 });
       } else {
@@ -283,12 +290,15 @@ export function FindingDetailScreen() {
         {sebagaiAuditee && (f.status === "OPEN" || f.status === "IN_PROGRESS" || f.status === "SUBMITTED") && (
           <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3">
             <p className="flex items-center gap-1.5 text-[12px] font-bold text-sky-800"><Wrench className="h-4 w-4" /> TINDAK LANJUT AUDITEE</p>
-            {f.status === "OPEN" && (
-              <Button variant="outline" onClick={tandaiProgres} className="mt-2 h-9 w-full border-sky-300 text-[12.5px] text-sky-800">
-                <Hammer className="mr-1.5 h-4 w-4" /> Tandai Sedang Dikerjakan
-              </Button>
-            )}
-            <p className="mt-2 text-[11px] font-bold text-slate-500">LAMPIRKAN HASIL PERBAIKAN</p>
+            <Button
+              variant="outline"
+              aria-pressed={sudah}
+              onClick={() => ubahForm({ sudah: !sudah })}
+              className={cn("mt-2 h-11 w-full text-[13px] font-bold", sudah ? "border-green-600 bg-green-600 text-white hover:bg-green-700 hover:text-white" : "border-sky-300 bg-white text-sky-800")}
+            >
+              {sudah ? <CheckCircle2 className="mr-1.5 h-4 w-4" /> : <Hammer className="mr-1.5 h-4 w-4" />} Sudah Dikerjakan
+            </Button>
+            <p className="mt-2 text-[11px] font-bold text-slate-500">URAIAN HASIL PERBAIKAN (OPSIONAL)</p>
             <Textarea value={uraian} onChange={(e) => setUraian(e.target.value)} placeholder="Uraikan pekerjaan yang dilakukan, material, dan hasilnya..." className="mt-1 min-h-[64px] bg-white text-[12.5px]" />
             <Button variant="outline" onClick={() => void tagLokasi()} disabled={menandai} className="mt-2 h-10 w-full bg-white text-[12.5px] text-forest">
               {menandai ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <MapPin className="mr-1.5 h-4 w-4" />}

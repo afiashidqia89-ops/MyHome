@@ -135,7 +135,7 @@ export function FollowUpScreen() {
         {tab === "tugas" && (
           <p className="px-0.5 text-[12px] leading-relaxed text-slate-500">
             {auditee
-              ? "Buka temuan → uraikan perbaikan + foto bukti (kamera bawaan). Bukti tersimpan di perangkat dan terkirim saat Sinkron (menu Data)."
+              ? "Buka temuan → tag lokasi + foto bukti → tekan Sudah Dikerjakan → simpan. Bukti tersimpan di perangkat dan terkirim saat Sinkron (menu Data)."
               : "Buka temuan untuk memverifikasi bukti perbaikan auditee sebelum menutup temuan."}
           </p>
         )}
