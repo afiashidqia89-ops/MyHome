@@ -16,7 +16,7 @@ import { Progress } from "@/components/ui/progress";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, CheckCircle2, Crosshair, Flag, ImageOff, Loader2, MapPin, Save, ShieldAlert, Trash2, X } from "lucide-react";
+import { BriefcaseMedical, Camera, CheckCircle2, Droplet, Home, Zap, Crosshair, Flag, ImageOff, Loader2, MapPin, Save, ShieldAlert, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DraftTemuan } from "@/lib/types";
 
@@ -184,6 +184,14 @@ export function InspectNewScreen() {
 }
 
 // ============ FORM PERIKSA ============
+const GAYA_KARTU: Record<string, { judul: string; Ikon: typeof Flag; kotak: string; garis: string }> = {
+  "KMS-01": { judul: "Kelayakan Hunian", Ikon: Home, kotak: "bg-[#E4F0E6] text-[#1F4A2E]", garis: "bg-[#1F4A2E]" },
+  "KMS-02": { judul: "Air Bersih & Sanitasi", Ikon: Droplet, kotak: "bg-[#E0F1F5] text-[#0E6377]", garis: "bg-[#0E6377]" },
+  "KMS-03": { judul: "Listrik, Penerangan & Dapur", Ikon: Zap, kotak: "bg-[#FBEFD9] text-[#8A4B06]", garis: "bg-[#8A4B06]" },
+  "KMS-04": { judul: "Kesehatan & Fasilitas Pendukung", Ikon: BriefcaseMedical, kotak: "bg-[#EEE7FA] text-[#5B2AA8]", garis: "bg-[#5B2AA8]" },
+};
+const kartuDibuka = new Map<string, string[]>();
+
 export function InspectScreen() {
   const store = useStore();
   const { session, master, draft, setMobileScreen, discardDraft } = store;
@@ -192,7 +200,7 @@ export function InspectScreen() {
   const [menyimpan, setMenyimpan] = useState(false);
   const [menandai, setMenandai] = useState(false);
   const [akurasiGps, setAkurasiGps] = useState<number | null>(null);
-  const refItem = useRef<Record<string, HTMLButtonElement | null>>({});
+  const refItem = useRef<Record<string, HTMLElement | null>>({});
 
   const barak = master?.baraks.find((b) => b.id === draft.barakId) ?? null;
   const afdNama = barak ? namaAfdeling(barak.afdelingId) : "";
@@ -226,14 +234,15 @@ export function InspectScreen() {
     for (let i = 0; i < mulai; i++) if (dinilaiMap.get(urut[i].id) === null) return urut[i];
     return null;
   })();
-  const kartuTarget = itemBerikutnya?.kartu ?? "KMS-01";
 
-  // Saat layar terbuka (atau kembali dari item), buka kartu & arahkan tampilan
-  // ke item berikutnya yang belum dinilai.
-  const [kartuTerbuka, setKartuTerbuka] = useState<string[]>([kartuTarget]);
+  // Kartu tertutup saat pertama dibuka; pilihan buka/tutup diingat per rumah
+  // (tetap sama saat kembali dari layar item).
+  const [kartuTerbuka, setKartuTerbuka] = useState<string[]>(() => kartuDibuka.get(draft.barakId ?? "") ?? []);
+  useEffect(() => {
+    if (draft.barakId) kartuDibuka.set(draft.barakId, kartuTerbuka);
+  }, [draft.barakId, kartuTerbuka]);
   useEffect(() => {
     if (!itemBerikutnya) return;
-    setKartuTerbuka((p) => (p.includes(itemBerikutnya.kartu) ? p : [...p, itemBerikutnya.kartu]));
     const t = setTimeout(() => {
       refItem.current[itemBerikutnya.id]?.scrollIntoView({ block: "center", behavior: "smooth" });
     }, 150);
@@ -392,36 +401,60 @@ export function InspectScreen() {
             const items = master.checklist.filter((c) => c.kartu === k.id);
             const nilai = results.filter((r) => items.some((it) => it.id === r.itemId) && r.status !== null);
             const merahKartu = results.filter((r) => items.some((it) => it.id === r.itemId) && r.status === "M");
+            const gaya = GAYA_KARTU[k.id] ?? { judul: k.nama, Ikon: Flag, kotak: "bg-slate-100 text-slate-600", garis: "bg-slate-500" };
             return (
-              <AccordionItem key={k.id} value={k.id} className="rounded-xl border bg-white px-3">
-                <AccordionTrigger className="py-3 hover:no-underline">
-                  <div className="flex items-center gap-2 text-left">
-                    <span className="text-[13px] font-bold text-slate-700">{k.nama}</span>
-                    <span className="ml-auto mr-2 flex items-center gap-1">
-                      {merahKartu.length > 0 && <span className="rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-bold text-red-600">{merahKartu.length} M</span>}
-                      <span className="text-[11px] text-slate-400">{nilai.length}/{items.length}</span>
+              <AccordionItem key={k.id} value={k.id} className="rounded-3xl border-b-0 bg-white shadow-[0_4px_16px_rgba(20,38,28,0.08)]">
+                <AccordionTrigger className="items-center gap-2 px-4 py-4 hover:no-underline">
+                  <div className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                    <span className={cn("flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl", gaya.kotak)}>
+                      <gaya.Ikon className="h-7 w-7" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-bold leading-snug text-slate-800">{gaya.judul}</span>
+                      <span className="mt-0.5 flex items-center gap-1.5 text-[12px] font-normal text-slate-500">
+                        {nilai.length} dari {items.length} item dinilai
+                        {merahKartu.length > 0 && <span className="rounded bg-red-100 px-1.5 text-[11px] font-bold text-red-600">{merahKartu.length} M</span>}
+                      </span>
+                      <span className="mt-2 block h-1 rounded-full bg-slate-100">
+                        <span className={cn("block h-1 rounded-full", gaya.garis)} style={{ width: `${items.length ? (nilai.length / items.length) * 100 : 0}%` }} />
+                      </span>
                     </span>
                   </div>
                 </AccordionTrigger>
-                <AccordionContent className="pb-2">
-                  <div className="divide-y">
+                <AccordionContent className="pb-1">
+                  <div className="divide-y border-t">
                     {items.map((it) => {
                       const r = results.find((x) => x.itemId === it.id);
+                      const buka = () => { store.setActiveItem(it.id); setMobileScreen("inspect-item"); };
                       return (
-                        <button
-                          key={it.id}
-                          ref={(el) => { refItem.current[it.id] = el; }}
-                          onClick={() => { store.setActiveItem(it.id); setMobileScreen("inspect-item"); }}
-                          className="flex w-full items-center gap-2 py-2.5 text-left hover:bg-slate-50"
-                        >
-                          <span className="text-[12px] text-slate-400">{it.id}</span>
-                          <span className="flex-1 text-[13px] font-medium text-slate-700">{it.label}</span>
+                        <div key={it.id} ref={(el) => { refItem.current[it.id] = el; }} className="flex items-center gap-2 px-4 py-2.5">
+                          <button onClick={buka} className="min-w-0 flex-1 text-left">
+                            <span className="text-[13px] font-medium text-slate-700"><b className="mr-1.5 text-forest">{it.id}</b>{it.label}</span>
+                            <span className="flex items-center gap-1.5 text-[11px]">
+                              {r && r.fotos.length > 0 && <span className="text-forest">{r.fotos.length} foto</span>}
+                              {r?.status === "M" && r.fotos.length === 0 && <span className="font-bold text-red-600">FOTO WAJIB</span>}
+                              {r?.catatan ? <span className="h-1.5 w-1.5 rounded-full bg-gold" title="Ada catatan" /> : null}
+                            </span>
+                          </button>
                           <InfoStandar id={it.id} label={it.label} standar={it.standar} />
-                          {r && r.fotos.length > 0 && <span className="text-[11px] text-forest">{r.fotos.length} foto</span>}
-                          {r?.status === "M" && r.fotos.length === 0 && <span className="rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-bold text-red-600">FOTO WAJIB</span>}
-                          {r?.catatan ? <span className="h-1.5 w-1.5 rounded-full bg-gold" title="Ada catatan" /> : null}
-                          <ChipStatus s={r?.status ?? "-"} />
-                        </button>
+                          <button
+                            aria-label={`${it.id} layak`}
+                            aria-pressed={r?.status === "H"}
+                            onClick={() => store.setDraftStatus(it.id, "H")}
+                            className={cn("h-11 w-11 shrink-0 rounded-xl border-2 text-[13px] font-bold", r?.status === "H" ? "border-green-700 bg-green-700 text-white" : "border-green-700/60 text-green-700")}
+                          >
+                            H
+                          </button>
+                          <button
+                            aria-label={`${it.id} tidak layak`}
+                            aria-pressed={r?.status === "M"}
+                            // Merah butuh foto & level → langsung buka detail item
+                            onClick={() => { store.setDraftStatus(it.id, "M"); buka(); }}
+                            className={cn("h-11 w-11 shrink-0 rounded-xl border-2 text-[13px] font-bold", r?.status === "M" ? "border-red-700 bg-red-700 text-white" : "border-red-700/60 text-red-700")}
+                          >
+                            M
+                          </button>
+                        </div>
                       );
                     })}
                   </div>
