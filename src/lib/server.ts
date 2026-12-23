@@ -82,7 +82,12 @@ export function serverTerpasang(): boolean {
 export function normalisasiServerUrl(input: string): string | null {
   const s = input.trim().replace(/\/+$/, "");
   if (!s) return null;
-  const withScheme = /^https?:\/\//i.test(s) ? s : `http://${s}`;
+  // Tanpa skema: IP / localhost / nama PC lokal → http (server LAN).
+  // Nama domain (mis. xxx.vercel.app) → https; lewat http server mengalihkan
+  // dan WebView menolak pengalihan pada permintaan CORS → "gagal terhubung".
+  const host = s.split("/")[0].replace(/:\d+$/, "");
+  const lokal = /^(\d{1,3}\.){3}\d{1,3}$/.test(host) || !host.includes(".") || host.endsWith(".local");
+  const withScheme = /^https?:\/\//i.test(s) ? s : `${lokal ? "http" : "https"}://${s}`;
   try {
     const u = new URL(withScheme);
     if (!u.host) return null;
