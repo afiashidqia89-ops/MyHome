@@ -140,7 +140,7 @@ export function FindingDetailScreen() {
   const tagLokasi = async () => {
     setMenandai(true);
     try {
-      const lok = await lokasiSaatIni(20_000);
+      const lok = await lokasiSaatIni(30_000);
       setTag({ temuanId: f.id, lat: lok.lat, lng: lok.lng, acc: lok.acc });
       setFoto(undefined); // foto lama memakai tag lama → ambil ulang
       toast.success(`Lokasi ditandai (akurasi ±${Math.round(lok.acc)} m)`);

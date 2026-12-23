@@ -264,7 +264,7 @@ export function InspectScreen() {
     setMenandai(true);
     try {
       setAkurasiGps(null);
-      const lok = await lokasiSaatIni(40_000, setAkurasiGps);
+      const lok = await lokasiSaatIni(30_000, setAkurasiGps);
       store.setDraftGps(lok);
       toast.success(`Koordinat GPS asli ditag — akurasi ±${lok.acc.toFixed(1)} m. Berlaku untuk semua item rumah ini.`);
       if (lok.acc > 10) {
