@@ -1,5 +1,6 @@
 "use client";
 import { create } from "zustand";
+import { ambilDraf, hapusDraf, simpanDraf } from "./draf";
 import type {
   Afdeling, Barak, ChecklistItem, DraftTemuan, Foto, MasterData, Mode, MobileScreen,
   SessionUser, StatusNilai, WebPage,
@@ -98,8 +99,20 @@ export const useStore = create<StoreState>()((set) => ({
   setMaster: (m) => set({ master: m }),
 
   startDraft: (barakId, picLabel = "EM") =>
-    set({ draft: { ...kosong, barakId, picLabel, results: {} }, activeItemId: null, mobileScreen: "inspect" }),
-  discardDraft: () => set({ draft: kosong, activeItemId: null }),
+    set((s) => ({
+      // Lanjutkan draf rumah ini bila ada
+      draft: ambilDraf<StoreState["draft"]>(kunciDraf(s.session?.id, barakId)) ?? { ...kosong, barakId, picLabel, results: {} },
+      activeItemId: null,
+      mobileScreen: "inspect",
+    })),
+  discardDraft: () =>
+    set((s) => {
+      if (s.draft.barakId) {
+        hapusDraf(kunciDraf(s.session?.id, s.draft.barakId));
+        hapusDraf(`${s.session?.id}:t:${s.draft.barakId}:`);
+      }
+      return { draft: kosong, activeItemId: null };
+    }),
   setDraftGps: (g) => set((s) => ({ draft: { ...s.draft, gps: g } })),
   setDraftStatus: (itemId, status) =>
     set((s) => ({
@@ -143,6 +156,16 @@ export const useStore = create<StoreState>()((set) => ({
   removeDraftTemuan: (itemId) => set((s) => ({ draft: { ...s.draft, temuan: s.draft.temuan.filter((x) => x.itemId !== itemId) } })),
   setDraftKesimpulan: (kes) => set((s) => ({ draft: { ...s.draft, kesimpulan: kes } })),
 }));
+
+// ---------- Draf pemeriksaan otomatis tersimpan setiap berubah ----------
+function kunciDraf(userId: string | undefined, barakId: string) {
+  return `${userId}:p:${barakId}`;
+}
+useStore.subscribe((s, lama) => {
+  const d = s.draft;
+  if (d === lama.draft || !d.barakId || !s.session) return;
+  if (d.gps || d.temuan.length || d.kesimpulan || Object.keys(d.results).length) simpanDraf(kunciDraf(s.session.id, d.barakId), d);
+});
 
 // ---------- Helper nama (baca master data aktif) ----------
 export function namaAfdeling(id: string) {
